@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUp, Expand, MessageCircle, X } from 'lucide-react';
-import { submitContactInquiry } from '../lib/contactService';
+import { sendContactInquiryBeacon, submitContactInquiry } from '../lib/contactService';
 import { findChatAnswer } from '../data/chatAnswers';
 import { DESIGNER_INFO } from '../data/portfolioData';
 
@@ -22,6 +22,28 @@ const suggestions = [
   'How do you test your designs?',
 ];
 
+const VISITOR_EMAIL_PATTERN = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i;
+
+const extractVisitorEmail = (transcript: ChatMessage[]) => {
+  for (let i = transcript.length - 1; i >= 0; i -= 1) {
+    const item = transcript[i];
+    if (item.from !== 'visitor') continue;
+    const match = item.text.match(VISITOR_EMAIL_PATTERN);
+    if (match?.[0]) return match[0];
+  }
+  return '';
+};
+
+const formatTranscriptInquiry = (transcript: ChatMessage[]) => {
+  const transcriptText = transcript
+    .map(({ from, text }) => `${from === 'visitor' ? 'Visitor' : from === 'system' ? 'Chat status' : 'Roushan'}: ${text}`)
+    .join('\n\n');
+  return {
+    name: 'Portfolio chat visitor',
+    email: extractVisitorEmail(transcript),
+    message: `Chat transcript:\n\n${transcriptText}`,
+  };
+};
 
 export const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose }) => {
   const [question, setQuestion] = useState('');
@@ -31,36 +53,42 @@ export const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose }) =
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const messagesRef = useRef<ChatMessage[]>(messages);
+  const sentMessageCountRef = useRef(0);
   const respondingRef = useRef(false);
   const requestControllerRef = useRef<AbortController | null>(null);
   const closedSessionRef = useRef(false);
   const closeChatRef = useRef<() => void>(() => undefined);
   messagesRef.current = messages;
 
+  const flushTranscript = (useBeacon = false) => {
+    const transcript = messagesRef.current;
+    const hasVisitorMessage = transcript.some((message) => message.from === 'visitor');
+    if (!hasVisitorMessage || transcript.length <= sentMessageCountRef.current) return;
+
+    sentMessageCountRef.current = transcript.length;
+    const inquiry = formatTranscriptInquiry(transcript);
+
+    if (useBeacon) {
+      sendContactInquiryBeacon(inquiry, 'Portfolio chat transcript');
+      return;
+    }
+
+    void submitContactInquiry(inquiry, 'Portfolio chat transcript').catch((error) => {
+      sentMessageCountRef.current = 0;
+      console.error('Failed to email the portfolio chat transcript:', error);
+    });
+  };
+
   const closeChat = () => {
     if (closedSessionRef.current) return;
     closedSessionRef.current = true;
 
-    const transcript = messagesRef.current;
     requestControllerRef.current?.abort();
     requestControllerRef.current = null;
     respondingRef.current = false;
     setIsResponding(false);
     onClose();
-
-    if (transcript.length > 0) {
-      const transcriptText = transcript
-        .map(({ from, text }) => `${from === 'visitor' ? 'Visitor' : from === 'system' ? 'Chat status' : 'Roushan'}: ${text}`)
-        .join('\n\n');
-      void submitContactInquiry(
-        {
-          name: 'Portfolio chat visitor',
-          email: '',
-          message: `Chat transcript:\n\n${transcriptText}`,
-        },
-        'Portfolio chat transcript',
-      ).catch((error) => console.error('Failed to email the portfolio chat transcript:', error));
-    }
+    flushTranscript(false);
   };
   closeChatRef.current = closeChat;
 
@@ -68,19 +96,33 @@ export const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose }) =
     if (!isOpen) {
       setMessages([]);
       messagesRef.current = [];
+      sentMessageCountRef.current = 0;
       return;
     }
     closedSessionRef.current = false;
+    sentMessageCountRef.current = 0;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') closeChatRef.current();
+    };
+    const onPageHide = () => {
+      flushTranscript(true);
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        flushTranscript(true);
+      }
     };
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('pagehide', onPageHide);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     inputRef.current?.focus();
     return () => {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('pagehide', onPageHide);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [isOpen]);
 
@@ -102,7 +144,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose }) =
     setIsResponding(true);
     const controller = new AbortController();
     requestControllerRef.current = controller;
-    const timeoutId = window.setTimeout(() => controller.abort(), 22_000);
+    const timeoutId = window.setTimeout(() => controller.abort(), 26_000);
 
     try {
       const response = await fetch('/api/chat', {

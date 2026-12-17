@@ -10,7 +10,7 @@ export const submitContactInquiry = async (
   inquiry: ContactInquiry,
   subject: string,
 ) => {
-  const response = await fetch(`https://formsubmit.co/ajax/${DESIGNER_INFO.email}`, {
+  const response = await fetch('/api/contact', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -19,12 +19,34 @@ export const submitContactInquiry = async (
     keepalive: true,
     body: JSON.stringify({
       ...inquiry,
-      _subject: subject,
-      _template: 'table',
+      subject,
     }),
   });
 
-  if (!response.ok) throw new Error('Contact service rejected the inquiry.');
+  const payload = await response.json().catch(() => null) as { error?: unknown } | null;
+  if (!response.ok) {
+    throw new Error(typeof payload?.error === 'string' ? payload.error : 'Contact service rejected the inquiry.');
+  }
+};
+
+export const sendContactInquiryBeacon = (
+  inquiry: ContactInquiry,
+  subject: string,
+) => {
+  const body = JSON.stringify({ ...inquiry, subject });
+  if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+    const sent = navigator.sendBeacon('/api/contact', new Blob([body], { type: 'application/json' }));
+    if (sent) return;
+  }
+  void fetch('/api/contact', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    keepalive: true,
+    body,
+  }).catch(() => undefined);
 };
 
 export const createContactMailto = (inquiry: ContactInquiry, subject: string) => {

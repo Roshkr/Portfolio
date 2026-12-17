@@ -4,68 +4,124 @@ import path from 'path';
 import process from 'node:process';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 
+import type { Connect } from 'vite';
+import { pathToFileURL } from 'node:url';
+
+const registerApiRoute = (
+  middlewares: Connect.Server,
+  route: string,
+  loadModule: () => Promise<{ default: (req: unknown, res: unknown) => Promise<void> | void }>,
+  logger: { error: (msg: string, opts?: { error?: unknown }) => void },
+) => {
+  middlewares.use(route, async (req, res, next) => {
+    if (!req.method) {
+      next();
+      return;
+    }
+
+    let body: unknown;
+    if (req.method === 'POST') {
+      const chunks: Buffer[] = [];
+      for await (const chunk of req) {
+        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+      }
+
+      const raw = Buffer.concat(chunks).toString('utf8');
+      try {
+        body = raw ? JSON.parse(raw) : {};
+      } catch {
+        res.statusCode = 400;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.end(JSON.stringify({ error: 'Send a valid JSON request.' }));
+        return;
+      }
+    }
+
+    const requestUrl = new URL(req.url ?? '/', 'http://localhost');
+    const apiRequest = {
+      method: req.method,
+      body,
+      headers: req.headers,
+      query: Object.fromEntries(requestUrl.searchParams.entries()),
+    };
+    const apiResponse = {
+      status(code: number) {
+        res.statusCode = code;
+        return apiResponse;
+      },
+      json(responseBody: unknown) {
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.end(JSON.stringify(responseBody));
+      },
+    };
+
+    try {
+      const mod = await loadModule();
+      await mod.default(apiRequest, apiResponse);
+    } catch (error) {
+      logger.error(`Local API route ${route} failed.`, { error });
+      if (!res.headersSent) {
+        res.statusCode = 500;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.end(JSON.stringify({ error: `The local ${route} service failed. Check the server terminal for details.` }));
+      }
+    }
+  });
+};
+
 const localChatApi = (): Plugin => ({
   name: 'local-chat-api',
   configureServer(server) {
-    server.middlewares.use('/api/chat', async (req, res, next) => {
-      if (!req.method) {
-        next();
-        return;
-      }
-
-      let body: unknown;
-      if (req.method === 'POST') {
-        const chunks: Buffer[] = [];
-        for await (const chunk of req) {
-          chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-        }
-
-        try {
-          body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-        } catch {
-          res.statusCode = 400;
-          res.setHeader('Content-Type', 'application/json; charset=utf-8');
-          res.end(JSON.stringify({ error: 'Send a valid JSON request.' }));
-          return;
-        }
-      }
-
-      const requestUrl = new URL(req.url ?? '/', 'http://localhost');
-      const apiRequest = {
-        method: req.method,
-        body,
-        headers: req.headers,
-        query: Object.fromEntries(requestUrl.searchParams.entries()),
-      };
-      const apiResponse = {
-        status(code: number) {
-          res.statusCode = code;
-          return apiResponse;
-        },
-        json(responseBody: unknown) {
-          res.setHeader('Content-Type', 'application/json; charset=utf-8');
-          res.end(JSON.stringify(responseBody));
-        },
-      };
-
-      try {
-        const { default: handler } = await import('./api/chat.ts');
-        await handler(apiRequest, apiResponse);
-      } catch (error) {
-        server.config.logger.error('Local chat API failed.', { error });
-        if (!res.headersSent) {
-          res.statusCode = 500;
-          res.setHeader('Content-Type', 'application/json; charset=utf-8');
-          res.end(JSON.stringify({ error: 'The local chat service failed. Check the Vite terminal for details.' }));
-        }
-      }
-    });
+    registerApiRoute(
+      server.middlewares,
+      '/api/chat',
+      () => server.ssrLoadModule('/api/chat.ts') as Promise<{ default: (req: unknown, res: unknown) => Promise<void> | void }>,
+      server.config.logger,
+    );
+    registerApiRoute(
+      server.middlewares,
+      '/api/contact',
+      () => server.ssrLoadModule('/api/contact.ts') as Promise<{ default: (req: unknown, res: unknown) => Promise<void> | void }>,
+      server.config.logger,
+    );
+  },
+  configurePreviewServer(server) {
+    registerApiRoute(
+      server.middlewares,
+      '/api/chat',
+      () => import(pathToFileURL(path.resolve(process.cwd(), 'api/chat.ts')).href),
+      server.config.logger,
+    );
+    registerApiRoute(
+      server.middlewares,
+      '/api/contact',
+      () => import(pathToFileURL(path.resolve(process.cwd(), 'api/contact.ts')).href),
+      server.config.logger,
+    );
   },
 });
 
+const SERVER_ENV_KEYS = [
+  'GEMINI_API_KEY',
+  'CONTACT_RECIPIENT_EMAIL',
+  'RESEND_API_KEY',
+  'RESEND_FROM_EMAIL',
+  'GMAIL_USER',
+  'GMAIL_APP_PASSWORD',
+  'SMTP_HOST',
+  'SMTP_PORT',
+  'SMTP_USER',
+  'SMTP_PASS',
+  'SMTP_FROM',
+];
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  if (env.GEMINI_API_KEY) process.env.GEMINI_API_KEY = env.GEMINI_API_KEY;
+  for (const key of SERVER_ENV_KEYS) {
+    if (env[key] && !process.env[key]) {
+      process.env[key] = env[key];
+    }
+  }
 
   return {
     plugins: [react(), tailwindcss(), localChatApi()],

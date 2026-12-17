@@ -1,11 +1,6 @@
-import { GoogleGenAI, ThinkingLevel } from '@google/genai';
+import { GoogleGenAI } from '@google/genai';
 import process from 'node:process';
 import { chatAnswers } from '../src/data/chatAnswers';
-
-interface ChatMessage {
-  role: 'user' | 'model';
-  text: string;
-}
 
 interface ApiRequest {
   method?: string;
@@ -21,8 +16,8 @@ interface ApiResponse {
 
 export const config = { maxDuration: 30 };
 
-const PRIMARY_MODEL = 'gemini-3.8-flash';
-const FALLBACK_MODEL = 'gemini-3.6-flash';
+const PRIMARY_MODEL = 'gemini-4-hydrogen';
+const FALLBACK_MODEL = 'gemini-3.5-flash-lite';
 
 const SYSTEM_INSTRUCTION = `You are Roushan Kumar, answering questions as the designer whose portfolio this is. Be warm, direct, concise, and speak in first person when discussing your own work. Keep every reply to one or two short sentences maximum; do not use bullets or multi-paragraph answers. Most replies should end with one natural, context-appropriate emoji. Put the emoji at the very end, and skip it when it would feel inappropriate or distract from a serious topic. Answer naturally based on the portfolio facts below. Never invent clients, results, responsibilities, dates, or metrics. If a question asks for information not included here, say you don't have that detail and offer the portfolio contact link or email.
 
@@ -44,6 +39,16 @@ For contact, users can email roushan.ux@gmail.com. When a visitor wants a direct
 
 DELIVERY REQUESTS: If a visitor asks for tea, coffee, water, or another drink to be brought or delivered, treat it as a delivery request. Ask for any missing details: their name, full delivery address, and phone number. Ask only for details they have not already provided. Once you have all three, thank them and tell them the request and details will be sent to Roushan when they close the chat. Do not claim the order is confirmed, paid, or already on its way. Do not repeat their phone number or full address in your reply. The conversation is emailed to Roushan when the visitor closes the chat.`;
 
+const createGeminiClient = (apiKey: string) =>
+  new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      timeout: 11_000,
+      retryOptions: { attempts: 1 },
+      headers: { 'User-Agent': 'aistudio-build' },
+    },
+  });
+
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (req.method === 'GET') {
@@ -51,21 +56,22 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       return res.status(503).json({ ok: false, configured: false, available: false, message: 'GEMINI_API_KEY is missing from the server environment.' });
     }
     if (req.query?.probe === '1') {
-      const ai = new GoogleGenAI({ apiKey, httpOptions: { timeout: 12_000, retryOptions: { attempts: 1 } } });
+      const ai = createGeminiClient(apiKey);
       for (const model of [PRIMARY_MODEL, FALLBACK_MODEL]) {
         try {
-          const result = await ai.models.generateContent({
+          const result = await ai.interactions.create({
             model,
-            contents: 'Reply with the single word OK.',
-            config: { maxOutputTokens: 8 },
+            input: 'Reply with the single word OK.',
+            ...(model === PRIMARY_MODEL ? { generation_config: { thinking_level: 'low' as const } } : {}),
+            store: false,
           });
-          if (!result.text?.trim()) throw new Error('Gemini returned an empty response.');
+          if (!result.output_text?.trim()) throw new Error('Gemini returned an empty response.');
           return res.status(200).json({ ok: true, configured: true, available: true, model });
         } catch (error) {
           console.error(`Gemini health probe failed for ${model}:`, error);
         }
       }
-      return res.status(503).json({ ok: false, configured: true, available: false, message: 'Neither Gemini model completed a test request. Check Vercel Function Logs for provider errors.' });
+      return res.status(503).json({ ok: false, configured: true, available: false, message: 'Neither Gemini model completed a test request. Check server logs for provider errors.' });
     }
     return res.status(200).json({
       ok: true,
@@ -106,24 +112,28 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   }
 
   try {
-    const ai = new GoogleGenAI({ apiKey, httpOptions: { timeout: 12_000, retryOptions: { attempts: 1 } } });
+    const ai = createGeminiClient(apiKey);
     const approvedAnswers = chatAnswers
       .map(({ keywords, exactMatches, answer }) => `Question topics: ${[...keywords, ...(exactMatches ?? [])].join(', ')}\nApproved answer: ${answer}`)
       .join('\n\n');
     const systemInstruction = `${SYSTEM_INSTRUCTION}\n\nAPPROVED CUSTOM ANSWERS: When a visitor asks about one of these topics, answer consistently with the supplied answer and do not contradict or embellish it.\n\n${approvedAnswers}`;
+
+    const interactionInput = messages.map(({ role, text }) => ({
+      type: role === 'user' ? ('user_input' as const) : ('model_output' as const),
+      content: [{ type: 'text' as const, text }],
+    }));
+
     let lastError: unknown;
     for (const model of [PRIMARY_MODEL, FALLBACK_MODEL]) {
       try {
-        const result = await ai.models.generateContent({
+        const result = await ai.interactions.create({
           model,
-          contents: messages.map(({ role, text }) => ({ role, parts: [{ text }] })),
-          config: {
-            systemInstruction,
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-            maxOutputTokens: 450,
-          },
+          input: interactionInput,
+          system_instruction: systemInstruction,
+          ...(model === PRIMARY_MODEL ? { generation_config: { thinking_level: 'low' as const } } : {}),
+          store: false,
         });
-        const reply = result.text?.trim();
+        const reply = result.output_text?.trim();
         if (!reply) return res.status(502).json({ error: 'The chat could not generate a reply. Please try again.' });
         return res.status(200).json({ reply });
       } catch (error) {
@@ -150,7 +160,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       return res.status(502).json({ error: `Gemini rejected both model requests. Check that the API key has access to ${PRIMARY_MODEL} and ${FALLBACK_MODEL}.` });
     }
     if (status === 401 || status === 403) {
-      return res.status(502).json({ error: 'Gemini did not accept the API key. Check the GEMINI_API_KEY value in Vercel.' });
+      return res.status(502).json({ error: 'Gemini did not accept the API key. Check the GEMINI_API_KEY value.' });
     }
     if (status === 429) {
       return res.status(503).json({ error: 'Gemini rate limit or quota reached. Please try again later.' });

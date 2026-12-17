@@ -3,6 +3,9 @@
   "functions": {
     "api/chat.ts": {
       "maxDuration": 30
+    },
+    "api/contact.ts": {
+      "maxDuration": 30
     }
   },
   "redirects": [
