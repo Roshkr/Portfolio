@@ -10,17 +10,18 @@ export const submitContactInquiry = async (
   inquiry: ContactInquiry,
   subject: string,
 ) => {
+  const serializedBody = JSON.stringify({
+    ...inquiry,
+    subject,
+  });
   const response = await fetch('/api/contact', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Accept: 'application/json',
     },
-    keepalive: true,
-    body: JSON.stringify({
-      ...inquiry,
-      subject,
-    }),
+    keepalive: serializedBody.length < 60_000,
+    body: serializedBody,
   });
 
   const payload = await response.json().catch(() => null) as { error?: unknown } | null;
@@ -34,7 +35,7 @@ export const sendContactInquiryBeacon = (
   subject: string,
 ) => {
   const body = JSON.stringify({ ...inquiry, subject });
-  if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+  if (body.length < 60_000 && typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
     const sent = navigator.sendBeacon('/api/contact', new Blob([body], { type: 'application/json' }));
     if (sent) return;
   }
@@ -44,7 +45,7 @@ export const sendContactInquiryBeacon = (
       'Content-Type': 'application/json',
       Accept: 'application/json',
     },
-    keepalive: true,
+    keepalive: body.length < 60_000,
     body,
   }).catch(() => undefined);
 };

@@ -2,10 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import process from 'node:process';
-import { defineConfig, loadEnv, type Plugin } from 'vite';
-
-import type { Connect } from 'vite';
-import { pathToFileURL } from 'node:url';
+import { createServer, defineConfig, loadEnv, type Connect, type Plugin } from 'vite';
 
 const registerApiRoute = (
   middlewares: Connect.Server,
@@ -86,16 +83,26 @@ const localChatApi = (): Plugin => ({
     );
   },
   configurePreviewServer(server) {
+    let previewSsrServerPromise: Promise<Awaited<ReturnType<typeof createServer>>> | null = null;
+    const getPreviewSsrServer = () => {
+      if (!previewSsrServerPromise) {
+        previewSsrServerPromise = createServer({
+          appType: 'custom',
+          server: { middlewareMode: true, hmr: false, watch: null },
+        });
+      }
+      return previewSsrServerPromise;
+    };
     registerApiRoute(
       server.middlewares,
       '/api/chat',
-      () => import(pathToFileURL(path.resolve(process.cwd(), 'api/chat.ts')).href),
+      async () => (await getPreviewSsrServer()).ssrLoadModule('/api/chat.ts') as Promise<{ default: (req: unknown, res: unknown) => Promise<void> | void }>,
       server.config.logger,
     );
     registerApiRoute(
       server.middlewares,
       '/api/contact',
-      () => import(pathToFileURL(path.resolve(process.cwd(), 'api/contact.ts')).href),
+      async () => (await getPreviewSsrServer()).ssrLoadModule('/api/contact.ts') as Promise<{ default: (req: unknown, res: unknown) => Promise<void> | void }>,
       server.config.logger,
     );
   },

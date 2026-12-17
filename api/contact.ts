@@ -161,16 +161,12 @@ const sendViaFormSubmit = async (
   replyTo: string | undefined,
   subject: string,
   message: string,
-  headers: ApiRequest['headers'],
 ) => {
-  const headerOrigin = typeof headers.origin === 'string' ? headers.origin : '';
-  const origin = /^https?:\/\/(localhost|127\.0\.0\.1)/i.test(headerOrigin) || !headerOrigin
-    ? 'https://www.roushan.in'
-    : headerOrigin;
+  const origin = process.env.FORMSUBMIT_ORIGIN?.trim() || 'https://www.roushan.in';
 
   const response = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(recipient)}`, {
     method: 'POST',
-    signal: AbortSignal.timeout(7_000),
+    signal: AbortSignal.timeout(22_000),
     headers: {
       'Content-Type': 'application/json',
       Accept: 'application/json',
@@ -289,7 +285,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       replyTo,
       subject,
       message,
-      req.headers,
     );
     return res.status(200).json({ ok: true, provider: 'formsubmit' });
   } catch (error) {

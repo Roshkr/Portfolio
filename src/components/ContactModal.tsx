@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUp, Expand, MessageCircle, X } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, Expand, FileText, Mail, MessageCircle, Phone, X } from 'lucide-react';
 import { sendContactInquiryBeacon, submitContactInquiry } from '../lib/contactService';
 import { findChatAnswer } from '../data/chatAnswers';
 import { DESIGNER_INFO } from '../data/portfolioData';
@@ -14,6 +14,162 @@ interface ChatMessage {
   text: string;
   whatsappUrl?: string;
 }
+
+interface ChatAction {
+  href: string;
+  label: string;
+  kind: 'whatsapp' | 'email' | 'phone' | 'resume' | 'link';
+  external: boolean;
+}
+
+const URL_PATTERN = /https?:\/\/[^\s<>()]+/gi;
+const EMAIL_ACTION_PATTERN = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
+const PHONE_ACTION_PATTERN = /(?:\+91[\s-]?)?83499[\s-]?33768/;
+
+const describeExternalUrl = (rawUrl: string): { label: string; kind: ChatAction['kind'] } | null => {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+    const path = parsed.pathname.toLowerCase();
+
+    if (host === 'wa.me' || host.endsWith('whatsapp.com')) {
+      return { label: 'Message on WhatsApp', kind: 'whatsapp' };
+    }
+    if (host === 'docs.google.com' && path.includes('/document/')) {
+      return { label: 'View Resume', kind: 'resume' };
+    }
+    if (host.endsWith('linkedin.com')) {
+      return { label: 'Open LinkedIn', kind: 'link' };
+    }
+    if (host.endsWith('behance.net')) {
+      return { label: 'View Behance', kind: 'link' };
+    }
+    if (host.endsWith('dribbble.com')) {
+      return { label: 'View Dribbble', kind: 'link' };
+    }
+    if (host === 'roushan.in') {
+      if (path.includes('/case-studies/roushani')) return { label: 'View Roushani Case Study', kind: 'link' };
+      if (path.includes('/case-studies/umbrella')) return { label: 'View Umbrella Case Study', kind: 'link' };
+      if (path.includes('/case-studies/design-system-icons')) return { label: 'View Design System Case Study', kind: 'link' };
+      if (path.includes('/case-studies/bridge2business')) return { label: 'View Bridge2Business', kind: 'link' };
+      if (path.includes('/case-studies/maxlence')) return { label: 'View Maxlence', kind: 'link' };
+      if (path.includes('/case-studies/naie')) return { label: 'View NAIE', kind: 'link' };
+      if (path.includes('/about')) return { label: 'Open About Page', kind: 'link' };
+      return { label: 'Visit Portfolio', kind: 'link' };
+    }
+    return { label: `Open ${host}`, kind: 'link' };
+  } catch {
+    return null;
+  }
+};
+
+const extractChatActions = (message: ChatMessage): ChatAction[] => {
+  if (message.from !== 'portfolio') return [];
+  const actions: ChatAction[] = [];
+  const seen = new Set<string>();
+
+  const addAction = (action: ChatAction) => {
+    const key = action.href.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    actions.push(action);
+  };
+
+  if (message.whatsappUrl) {
+    const meta = describeExternalUrl(message.whatsappUrl);
+    if (meta) {
+      addAction({ href: message.whatsappUrl, label: meta.label, kind: meta.kind, external: true });
+    }
+  }
+
+  const rawUrls = message.text.match(URL_PATTERN) ?? [];
+  for (const raw of rawUrls) {
+    const cleaned = raw.replace(/[.,!?;:)\]]+$/, '');
+    const meta = describeExternalUrl(cleaned);
+    if (meta) {
+      addAction({ href: cleaned, label: meta.label, kind: meta.kind, external: true });
+    }
+  }
+
+  const emails = message.text.match(EMAIL_ACTION_PATTERN) ?? [];
+  for (const email of emails) {
+    addAction({ href: `mailto:${email}`, label: `Email ${email}`, kind: 'email', external: false });
+  }
+
+  if (PHONE_ACTION_PATTERN.test(message.text)) {
+    addAction({ href: `tel:${DESIGNER_INFO.phone.replace(/\s+/g, '')}`, label: `Call ${DESIGNER_INFO.phone}`, kind: 'phone', external: false });
+  }
+
+  const hasKind = (kind: ChatAction['kind']) => actions.some((action) => action.kind === kind);
+
+  if (/\bwhatsapp\b/i.test(message.text) && !hasKind('whatsapp')) {
+    addAction({ href: DESIGNER_INFO.whatsappUrl, label: 'Message on WhatsApp', kind: 'whatsapp', external: true });
+  }
+
+  if (/\b(?:resume|cv)\b/i.test(message.text) && /\b(?:view|see|check|open|here|below|link|download|my resume|my cv)\b/i.test(message.text) && !hasKind('resume')) {
+    addAction({ href: DESIGNER_INFO.resumeUrl, label: 'View Resume', kind: 'resume', external: true });
+  }
+
+  if (/\blinkedin\b/i.test(message.text) && !actions.some((a) => a.href.includes('linkedin.com'))) {
+    addAction({ href: DESIGNER_INFO.socials.linkedin, label: 'Open LinkedIn', kind: 'link', external: true });
+  }
+
+  if (/\bbehance\b/i.test(message.text) && !actions.some((a) => a.href.includes('behance.net'))) {
+    addAction({ href: DESIGNER_INFO.socials.behance, label: 'View Behance', kind: 'link', external: true });
+  }
+
+  if (/\bdribbble\b/i.test(message.text) && !actions.some((a) => a.href.includes('dribbble.com'))) {
+    addAction({ href: DESIGNER_INFO.socials.dribbble, label: 'View Dribbble', kind: 'link', external: true });
+  }
+
+  if (/\bportfolio contact link\b|\bcontact link\b/i.test(message.text)) {
+    if (!hasKind('whatsapp')) {
+      addAction({ href: DESIGNER_INFO.whatsappUrl, label: 'Message on WhatsApp', kind: 'whatsapp', external: true });
+    }
+    if (!hasKind('email')) {
+      addAction({ href: `mailto:${DESIGNER_INFO.email}`, label: `Email ${DESIGNER_INFO.email}`, kind: 'email', external: false });
+    }
+  }
+
+  return actions;
+};
+
+const formatBubbleText = (text: string) => {
+  if (!URL_PATTERN.test(text)) return text;
+  URL_PATTERN.lastIndex = 0;
+
+  return text
+    .replace(/\b(WhatsApp|LinkedIn|Behance|Dribbble)\s+(?:at|on|via)\s+(?:\+91[\s-]?83499[\s-]?33768\s*)?\(?https?:\/\/[^\s<>()]+\)?/gi, (match, channel) => {
+      const trailingMatch = match.match(/([.,!?;:]+)$/);
+      return `${channel}${trailingMatch ? trailingMatch[1] : ''}`;
+    })
+    .replace(/\s*\bhere:\s*(?=\(?https?:\/\/)/gi, ' ')
+    .replace(/:\s*(?=\(?https?:\/\/)/gi, ' ')
+    .replace(URL_PATTERN, (raw) => {
+      const cleaned = raw.replace(/[.,!?;:)\]]+$/, '');
+      const trailing = raw.slice(cleaned.length);
+      try {
+        const parsed = new URL(cleaned);
+        const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+        if (host === 'wa.me' || host.endsWith('whatsapp.com')) return `WhatsApp${trailing}`;
+        if (host === 'docs.google.com') return `the link below${trailing}`;
+        if (host.endsWith('linkedin.com')) return `LinkedIn${trailing}`;
+        if (host.endsWith('behance.net')) return `Behance${trailing}`;
+        if (host.endsWith('dribbble.com')) return `Dribbble${trailing}`;
+        if (host === 'roushan.in' && parsed.pathname.includes('/case-studies/')) return `the case study${trailing}`;
+        return `${host}${trailing}`;
+      } catch {
+        return raw;
+      }
+    })
+    .replace(/\b(resume|cv)\s+the link below\b/gi, '$1 below')
+    .replace(/\b(LinkedIn|Behance|Dribbble|WhatsApp)\s+\1\b/gi, '$1')
+    .replace(/\.\.+/g, '.')
+    .replace(/\s+([.,!?;:])/g, '$1')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+};
 
 const suggestions = [
   'Tell me about yourself',
@@ -231,20 +387,38 @@ export const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose }) =
               <p className="m-0 max-w-sm text-xs leading-relaxed text-slate-500 sm:text-sm">Choose a topic below or write a question.</p>
             </div>
           )}
-          {messages.map((message, index) => (
-            <div key={`${index}-${message.from}`} className={`flex flex-col ${message.from === 'visitor' ? 'items-end' : 'items-start'}`}>
-              <span className="mb-1 px-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{message.from === 'visitor' ? 'You' : message.from === 'system' ? 'Chat status' : 'Roushan'}</span>
-              <div className={`max-w-[90%] rounded-2xl px-4 py-3 text-sm leading-relaxed sm:max-w-[80%] sm:text-base ${message.from === 'visitor' ? 'rounded-br-md bg-[#2b35ee] text-white' : 'rounded-bl-md border border-slate-200 bg-white text-slate-700'}`}>
-                {message.text}
+          {messages.map((message, index) => {
+            const actions = extractChatActions(message);
+            const displayText = message.from === 'portfolio' ? formatBubbleText(message.text) : message.text;
+            return (
+              <div key={`${index}-${message.from}`} className={`flex flex-col ${message.from === 'visitor' ? 'items-end' : 'items-start'}`}>
+                <span className="mb-1 px-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{message.from === 'visitor' ? 'You' : message.from === 'system' ? 'Chat status' : 'Roushan'}</span>
+                <div className={`max-w-[90%] rounded-2xl px-4 py-3 text-sm leading-relaxed sm:max-w-[80%] sm:text-base ${message.from === 'visitor' ? 'rounded-br-md bg-[#2b35ee] text-white' : 'rounded-bl-md border border-slate-200 bg-white text-slate-700'}`}>
+                  {displayText}
+                </div>
+                {actions.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {actions.map((action) => (
+                      <a
+                        key={`${action.kind}-${action.href}`}
+                        href={action.href}
+                        target={action.external ? '_blank' : undefined}
+                        rel={action.external ? 'noopener noreferrer' : undefined}
+                        className="retro-button inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold"
+                      >
+                        {action.kind === 'whatsapp' && <MessageCircle className="h-4 w-4" aria-hidden="true" />}
+                        {action.kind === 'email' && <Mail className="h-4 w-4" aria-hidden="true" />}
+                        {action.kind === 'phone' && <Phone className="h-4 w-4" aria-hidden="true" />}
+                        {action.kind === 'resume' && <FileText className="h-4 w-4" aria-hidden="true" />}
+                        {action.kind === 'link' && <ArrowUpRight className="h-4 w-4" aria-hidden="true" />}
+                        <span>{action.label}</span>
+                      </a>
+                    ))}
+                  </div>
+                )}
               </div>
-              {message.whatsappUrl && (
-                <a href={message.whatsappUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-2 rounded-xl bg-[#25D366] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#1fb958]">
-                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                  Message Roushan on WhatsApp
-                </a>
-              )}
-            </div>
-          ))}
+            );
+          })}
           {isResponding && (
             <div role="status" aria-label="Roushan is typing" className="flex flex-col items-start">
               <span className="mb-1 px-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Roushan</span>
