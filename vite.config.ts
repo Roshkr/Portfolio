@@ -108,19 +108,7 @@ const localChatApi = (): Plugin => ({
   },
 });
 
-const SERVER_ENV_KEYS = [
-  'GEMINI_API_KEY',
-  'CONTACT_RECIPIENT_EMAIL',
-  'RESEND_API_KEY',
-  'RESEND_FROM_EMAIL',
-  'GMAIL_USER',
-  'GMAIL_APP_PASSWORD',
-  'SMTP_HOST',
-  'SMTP_PORT',
-  'SMTP_USER',
-  'SMTP_PASS',
-  'SMTP_FROM',
-];
+const SERVER_ENV_KEYS = ['GEMINI_API_KEY'];
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');

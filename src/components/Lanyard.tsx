@@ -50,14 +50,14 @@ const JOINTS = 4;
 const NODE_WEIGHT = 1 / 0.05;
 const MAX_STEP = 1 / 960;
 const ITERATIONS = 2;
-const SAMPLES = 72;
+const SAMPLES = 48;
 const FOV = 24;
 const STRAP_WIDTH = 0.36;
 const RING_RADIUS = 0.095;
 const RING_TUBE = 0.0135;
 const EYELET_RADIUS = 0.036;
 const CLAMP_BODY = 0.15;
-const FACE_WIDTH = 1024;
+const FACE_WIDTH = 640;
 
 const FINISHES: Record<string, { roughness: number; metalness: number; clearcoat: number; clearcoatRoughness: number; foil: number; anisotropy: number }> = {
   glossy: { roughness: 0.42, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06, foil: 0, anisotropy: 0 },
@@ -363,10 +363,15 @@ const buildEnvironment = (renderer: THREE.WebGLRenderer) => {
   return target;
 };
 
-const makeCanvasTexture = (canvas: HTMLCanvasElement, anisotropy: number) => {
+const makeCanvasTexture = (canvas: HTMLCanvasElement, anisotropy: number, dynamic = false) => {
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = anisotropy;
+  if (dynamic) {
+    texture.generateMipmaps = false;
+    texture.minFilter = THREE.LinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+  }
   return texture;
 };
 
@@ -1030,7 +1035,7 @@ const Lanyard = ({
     stageEl.appendChild(canvas);
     container.appendChild(stageEl);
 
-    const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    const anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     const scene = new THREE.Scene();
     const environment = buildEnvironment(renderer);
     scene.environment = environment.texture;
@@ -1049,9 +1054,9 @@ const Lanyard = ({
     const frontCanvas = document.createElement('canvas');
     const backCanvas = document.createElement('canvas');
     const strapCanvas = document.createElement('canvas');
-    const frontTexture = makeCanvasTexture(frontCanvas, anisotropy);
-    const backTexture = makeCanvasTexture(backCanvas, anisotropy);
-    const strapTexture = makeCanvasTexture(strapCanvas, anisotropy);
+    const frontTexture = makeCanvasTexture(frontCanvas, anisotropy, true);
+    const backTexture = makeCanvasTexture(backCanvas, anisotropy, true);
+    const strapTexture = makeCanvasTexture(strapCanvas, anisotropy, false);
     strapTexture.wrapS = THREE.ClampToEdgeWrapping;
     strapTexture.wrapT = THREE.RepeatWrapping;
     const grain = buildGrainTexture();
@@ -1348,22 +1353,19 @@ const Lanyard = ({
           video.loop = true;
           video.muted = true;
           video.playsInline = true;
-          video.preload = 'auto';
+          video.preload = 'metadata';
           video.setAttribute('playsinline', '');
           video.setAttribute('webkit-playsinline', '');
           const handleReady = () => {
             if (!alive || token !== backVideoToken) return;
             backVideoReady = true;
             repaintBackFace();
-            ensureBackVideoPlaying();
             start();
           };
           video.addEventListener('loadeddata', handleReady, { once: true });
           video.addEventListener('canplay', handleReady, { once: true });
           backVideoEl = video;
           video.src = backVideoKey;
-          video.load();
-          ensureBackVideoPlaying();
         } else {
           repaintBackFace();
         }
@@ -1540,18 +1542,26 @@ const Lanyard = ({
       time += dt;
       const backZ = scratch.a.set(0, 0, -1).applyQuaternion(sim.body.quaternion).z;
       const isBackFacing = backZ > -0.25;
+      const isFrontFacing = backZ < 0.35;
       const hasCarousel = !reducedMotion && carouselLoopWidth > 0 && (settingsRef.current?.frontLogos?.length ?? 0) > 0;
       if (hasCarousel) {
         carouselOffset = (carouselOffset + dt * CAROUSEL_SPEED_PX_PER_SEC) % carouselLoopWidth;
-        if (now - lastCarouselPaint >= 24) {
+        if (isFrontFacing && now - lastCarouselPaint >= 33) {
           lastCarouselPaint = now;
           repaintFrontCarousel();
         }
       }
       const hasBackVideo = !reducedMotion && Boolean(settingsRef.current?.backVideo) && backVideoReady && backVideoEl !== null;
-      if (hasBackVideo && (!backVideoFramePainted || (isBackFacing && now - lastBackVideoPaint >= 30))) {
-        lastBackVideoPaint = now;
-        repaintBackFace();
+      if (hasBackVideo && backVideoEl) {
+        if (isBackFacing) {
+          ensureBackVideoPlaying();
+        } else if (backVideoFramePainted && !backVideoEl.paused) {
+          backVideoEl.pause();
+        }
+        if (!backVideoFramePainted || (isBackFacing && now - lastBackVideoPaint >= 33)) {
+          lastBackVideoPaint = now;
+          repaintBackFace();
+        }
       }
       const current = physics();
       stepSimulation(sim, dt, current, time);
@@ -1716,6 +1726,9 @@ const Lanyard = ({
     window.addEventListener('pointercancel', onPointerUp);
     window.addEventListener('touchstart', onTouchStart, { passive: false, capture: true });
 
+    let lastBufferW = 0;
+    let lastBufferH = 0;
+    let lastDpr = 0;
     const resize = () => {
       const s = settingsRef.current;
       view.width = Math.max(1, container.clientWidth);
@@ -1725,8 +1738,8 @@ const Lanyard = ({
         const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
         const viewportHeight = document.documentElement.clientHeight || window.innerHeight;
         stage.offsetX = Math.round(containerRect.left);
-        stage.offsetY = Math.min(720, Math.max(480, Math.round(containerRect.top) + 320));
-        const bottomBleed = Math.min(720, Math.max(480, Math.round(viewportHeight - containerRect.bottom) + 280));
+        stage.offsetY = Math.min(360, Math.max(200, Math.round(containerRect.top) + 120));
+        const bottomBleed = Math.min(360, Math.max(200, Math.round(viewportHeight - containerRect.bottom) + 120));
         stage.width = Math.max(view.width, viewportWidth);
         stage.height = stage.offsetY + view.height + bottomBleed;
         stageEl.style.left = `${-stage.offsetX}px`;
@@ -1739,16 +1752,20 @@ const Lanyard = ({
         stage.width = view.width;
         stage.height = view.height;
       }
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.setSize(stage.width, stage.height, false);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      if (stage.width !== lastBufferW || stage.height !== lastBufferH || dpr !== lastDpr) {
+        lastBufferW = stage.width;
+        lastBufferH = stage.height;
+        lastDpr = dpr;
+        renderer.setPixelRatio(dpr);
+        renderer.setSize(stage.width, stage.height, false);
+      }
       apply();
       render();
     };
 
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(container);
-    if (container.parentElement) resizeObserver.observe(container.parentElement);
-    resizeObserver.observe(document.documentElement);
     window.addEventListener('resize', resize);
     const intersectionObserver = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;

@@ -1,14 +1,15 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { RetroWindowManager } from './components/RetroWindowManager';
-import { ContactModal } from './components/ContactModal';
 import { HomePage } from './pages/HomePage';
-import { AboutPage } from './pages/AboutPage';
-import { CaseStudyPage } from './pages/CaseStudyPage';
-import { DesignSystemProjectPage } from './pages/DesignSystemProjectPage';
+
+const AboutPage = lazy(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })));
+const CaseStudyPage = lazy(() => import('./pages/CaseStudyPage').then((m) => ({ default: m.CaseStudyPage })));
+const DesignSystemProjectPage = lazy(() => import('./pages/DesignSystemProjectPage').then((m) => ({ default: m.DesignSystemProjectPage })));
+const ContactModal = lazy(() => import('./components/ContactModal').then((m) => ({ default: m.ContactModal })));
 import { DEFAULT_CASE_STUDIES } from './data/portfolioData';
 import type { CaseStudy, SelectCaseStudy } from './types';
 import { usePortfolioNavigation } from './hooks/usePortfolioNavigation';
@@ -65,6 +66,7 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
         <div className="flex-1">
           {/* Main Content View */}
           <main key={pageKey}>
+            <Suspense fallback={<div className="min-h-[60vh]" aria-busy="true" />}>
               {route.page === 'home' && (
                 <HomePage
                   caseStudies={caseStudies}
@@ -90,6 +92,7 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
                   />
                 )
               )}
+            </Suspense>
           </main>
 
           {/* Dark Footer with Social Links & Resume */}
@@ -99,10 +102,14 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
         <RetroWindowManager />
 
         {/* Modals */}
-        <ContactModal
-          isOpen={isContactOpen}
-          onClose={() => setIsContactOpen(false)}
-        />
+        {isContactOpen && (
+          <Suspense fallback={null}>
+            <ContactModal
+              isOpen={isContactOpen}
+              onClose={() => setIsContactOpen(false)}
+            />
+          </Suspense>
+        )}
 
         {/* Vercel Analytics & Speed Insights */}
         <Analytics />

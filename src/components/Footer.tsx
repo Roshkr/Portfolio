@@ -18,6 +18,8 @@ export const Footer: React.FC<FooterProps> = ({ onOpenChat }) => {
     return () => window.clearInterval(timer);
   }, []);
 
+  const currentYear = time.getFullYear();
+
   const clock = new Intl.DateTimeFormat('en-IN', {
     timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
   }).format(time);
@@ -68,7 +70,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenChat }) => {
         {/* Bottom Metadata & Socials */}
         <div className="pt-8 mt-8 border-t border-slate-400 flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-6 text-sm text-slate-700">
           <div className="flex items-center gap-2">
-            <span>© {DESIGNER_INFO.name} 2026</span>
+            <span suppressHydrationWarning>© {DESIGNER_INFO.name} {currentYear}</span>
             <span aria-hidden="true">·</span>
             <span>{DESIGNER_INFO.location}</span>
           </div>
