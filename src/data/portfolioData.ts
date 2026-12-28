@@ -1164,7 +1164,7 @@ export const EXPERIENCES: ExperienceItem[] = [
   {
     year: "Jul 2026 - Present",
     company: "Indus University",
-    role: "Assistant Professor & Course Coordinator",
+    role: "UX Design (Assistant Professor & Course Coordinator)",
     workMode: "On-site (Ahmedabad)",
     logoUrl: "/indus-design-school-logo.png",
     websiteUrl: "https://indusuni.ac.in",
