@@ -988,9 +988,8 @@ button:not(.retro-contact-window > button):active {
 
 @media (min-width: 768px) {
   .about-page > .about-hero-scroll-track > .retro-window-titlebar {
-    position: sticky;
+    position: relative;
     z-index: 30;
-    top: 0;
   }
 
   .about-page > section:first-child > div:nth-child(2) {
@@ -999,9 +998,8 @@ button:not(.retro-contact-window > button):active {
   }
 
   .about-hero-flow > .about-hero-lanyard {
-    position: sticky;
+    position: relative;
     z-index: 10;
-    top: var(--dp-space-8);
     float: right;
     margin-right: 0;
     margin-bottom: 0;
