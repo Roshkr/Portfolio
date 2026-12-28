@@ -96,7 +96,7 @@ export const CompanyLogoBanner: React.FC = () => {
         </div>
 
         {/* Clean Full-Logo Grid with Links */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-4 items-stretch">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-4 items-stretch">
           {EXPERIENCES.map((exp, idx) => {
             const cardContent = (
               <div className="flex flex-col items-center justify-between text-center p-4 rounded-2xl bg-white border border-slate-200/80 hover:border-slate-300 shadow-2xs hover:shadow-md transition-all duration-300 group h-full">

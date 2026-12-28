@@ -12,16 +12,10 @@ import Lanyard from '../components/Lanyard';
 import cardPhotoBW from '../assets/images/Card Photo BW.jpg';
 import lineImage from '../assets/images/Line image.jpg';
 
-const WORKED_WITH_LOGOS = [
-  ...EXPERIENCES.map((exp) => ({
-    name: exp.company,
-    logoUrl: exp.logoUrl,
-  })),
-  {
-    name: 'Indus Design School',
-    logoUrl: '/indus-design-school-logo.png',
-  },
-];
+const WORKED_WITH_LOGOS = EXPERIENCES.map((exp) => ({
+  name: exp.company,
+  logoUrl: exp.logoUrl,
+}));
 
 export const AboutPage: React.FC = () => {
   const [viewportWidth, setViewportWidth] = useState(typeof window !== 'undefined' ? window.innerWidth : 0);

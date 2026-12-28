@@ -1162,6 +1162,16 @@ export const TESTIMONIALS: Testimonial[] = [
 
 export const EXPERIENCES: ExperienceItem[] = [
   {
+    year: "Jul 2026 - Present",
+    company: "Indus University",
+    role: "Assistant Professor & Course Coordinator",
+    workMode: "On-site (Ahmedabad)",
+    logoUrl: "/indus-design-school-logo.png",
+    websiteUrl: "https://indusuni.ac.in",
+    description:
+      "Led curriculum development and academic strategy across UI/UX, Industrial Design, and Fashion Design M.Des programs. Coordinated interdisciplinary courses, industry partnerships, and academic assessments for postgraduate students. Mentored students on thesis projects, design thinking, and portfolio development for industry readiness.",
+  },
+  {
     year: "Jan 2025 - Jun 2026",
     company: "UID",
     role: "UX Designer (Teaching Assistant)",
