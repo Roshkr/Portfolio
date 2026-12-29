@@ -33,7 +33,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenChat }) => {
         </div>
         <div className="retro-footer-body">
           <div className="w-full space-y-8">
-            <h2 className="text-4xl font-light leading-[1.1] tracking-tight text-white md:text-6xl lg:text-7xl">
+            <h2 id="footer-cta-heading" className="text-4xl font-light leading-[1.1] tracking-tight text-white md:text-6xl lg:text-7xl">
               Have a project in mind?
             </h2>
             <ContactSection onOpenChat={onOpenChat} />

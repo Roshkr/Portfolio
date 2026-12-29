@@ -815,7 +815,8 @@ button:not(.retro-contact-window > button):active {
   border-top: 1px solid #999;
 }
 
-.retro-more-work-list button {
+.retro-more-work-list button,
+.retro-more-work-list a {
   display: flex;
   width: 100%;
   min-height: 64px;
@@ -826,10 +827,13 @@ button:not(.retro-contact-window > button):active {
   border: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
+  color: inherit;
   text-align: left;
+  text-decoration: none;
 }
 
-.retro-more-work-list button > span:first-child {
+.retro-more-work-list button > span:first-child,
+.retro-more-work-list a > span:first-child {
   display: grid;
   gap: var(--dp-space-1);
 }
@@ -840,7 +844,8 @@ button:not(.retro-contact-window > button):active {
   font-weight: 400;
 }
 
-.retro-more-work-list button > span:last-child {
+.retro-more-work-list button > span:last-child,
+.retro-more-work-list a > span:last-child {
   flex: 0 0 auto;
   font-family: var(--dp-typography-mono);
   font-size: 11px;
@@ -848,7 +853,9 @@ button:not(.retro-contact-window > button):active {
 }
 
 .retro-more-work-list button:hover > span:first-child strong,
-.retro-more-work-list button:hover > span:last-child {
+.retro-more-work-list button:hover > span:last-child,
+.retro-more-work-list a:hover > span:first-child strong,
+.retro-more-work-list a:hover > span:last-child {
   color: var(--dp-color-accent);
 }
 
@@ -2009,7 +2016,8 @@ button:not(.retro-contact-window > button):active {
     padding: var(--dp-space-6) var(--dp-space-4);
   }
 
-  .retro-more-work-list button {
+  .retro-more-work-list button,
+  .retro-more-work-list a {
     align-items: flex-start;
   }
 

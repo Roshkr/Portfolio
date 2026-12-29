@@ -99,6 +99,8 @@ export const LazyVideo: React.FC<{
         <img
           src={poster}
           alt={`${ariaLabel} interface screenshot`}
+          width={1440}
+          height={650}
           className={`absolute inset-0 w-full h-full ${objectFitClass} rounded-[18px] sm:rounded-[22px]`}
           loading={inView ? 'eager' : 'lazy'}
           fetchPriority={inView ? 'high' : 'auto'}

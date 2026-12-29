@@ -17,6 +17,32 @@ const builtAssets = Object.fromEntries(
     }),
 );
 
+const publishedDate = '2026-01-01';
+const modifiedDate = '2026-12-29';
+
+const homeFaqs = [
+  {
+    question: 'What kind of UX work does Roushan Kumar do?',
+    answer: 'Roushan works on B2B SaaS platforms, fintech apps, and internal enterprise tools. He handles user research, task flows, wireframes, interface systems, and usability tests. His goal is to cut friction so teams finish daily work faster with fewer mistakes.',
+  },
+  {
+    question: 'Where is Roushan based and can he work remotely?',
+    answer: 'Roushan lives in Ahmedabad, Gujarat, India. He works on-site in Ahmedabad and Gandhinagar, and partners remotely with product teams across India and global time zones. He has collaborated across Noida, Gurugram, Hyderabad, Kerala, and remote enterprise teams.',
+  },
+  {
+    question: 'How does Roushan solve complex B2B workflow problems?',
+    answer: 'He starts by talking with real users and mapping where they hesitate. Next, he simplifies the steps, separates key fields, and builds clear prototypes. Finally, he tests the draft with users and checks the built screens with developers before launch.',
+  },
+  {
+    question: 'What tools and AI workflows does Roushan use?',
+    answer: 'Figma is his main tool for screens, prototypes, and shared libraries. He also uses Miro, FigJam, Adobe Creative Suite, Framer, Jira, and VS Code. For faster tests, he builds working prototypes with AI coding tools like Cursor, Claude, and Codex.',
+  },
+  {
+    question: 'How can I contact or hire Roushan Kumar?',
+    answer: 'You can reach Roushan by email at roushan.ux@gmail.com, on WhatsApp, or through the chat window in the footer of this site. He is open to senior product roles, consulting projects, and UX mentoring talks. Visit the About page to view his full background.',
+  },
+];
+
 const person = {
   '@context': 'https://schema.org',
   '@type': 'Person',
@@ -26,6 +52,12 @@ const person = {
   jobTitle: 'UI UX Designer',
   description: 'UX/UI designer in Ahmedabad, India, with 6+ years designing B2B SaaS, fintech, enterprise workflows, and mobile products.',
   image: `${siteUrl}/social-preview.png`,
+  email: 'roushan.ux@gmail.com',
+  worksFor: {
+    '@type': 'Organization',
+    name: 'Indus University',
+    url: 'https://indusuni.ac.in',
+  },
   hasOccupation: {
     '@type': 'Occupation',
     name: 'UI UX Designer',
@@ -62,6 +94,46 @@ const homeSchema = {
       description: person.description,
       inLanguage: 'en-IN',
       publisher: { '@id': `${siteUrl}/#person` },
+    },
+    {
+      '@type': 'WebPage',
+      '@id': `${siteUrl}/#webpage`,
+      url: `${siteUrl}/`,
+      name: 'UX/UI Designer in Ahmedabad | Roushan Kumar',
+      isPartOf: { '@id': `${siteUrl}/#website` },
+      about: { '@id': `${siteUrl}/#person` },
+      datePublished: publishedDate,
+      dateModified: modifiedDate,
+      inLanguage: 'en-IN',
+      speakable: {
+        '@type': 'SpeakableSpecification',
+        cssSelector: ['#home-h1', '#intro-summary', '#faq'],
+      },
+      breadcrumb: { '@id': `${siteUrl}/#breadcrumb` },
+    },
+    {
+      '@type': 'BreadcrumbList',
+      '@id': `${siteUrl}/#breadcrumb`,
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: 'Home',
+          item: `${siteUrl}/`,
+        },
+      ],
+    },
+    {
+      '@type': 'FAQPage',
+      '@id': `${siteUrl}/#faq`,
+      mainEntity: homeFaqs.map((item) => ({
+        '@type': 'Question',
+        name: item.question,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: item.answer,
+        },
+      })),
     },
   ],
 };
@@ -297,7 +369,16 @@ try {
       .replace(/<main id="home-seo-fallback"[\s\S]*?<\/main>/, '')
       .replace(/<main id="seo-fallback"[\s\S]*?<\/main>/, '')
       .replace('<div id="root"></div>', `<div id="root">${markup}</div>`);
-    if (page.summary) {
+    if (page.path !== '/' && html.includes('aria-busy="true"')) {
+      const staticBody = [
+        `<section class="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-16 xl:px-8">`,
+        `<h1 id="page-h1" class="text-3xl font-bold tracking-tight text-slate-950 md:text-5xl">${escapeHtml(page.heading)}</h1>`,
+        page.summary ? renderSummary(page.summary) : '',
+        ...(page.paragraphs ?? []).map((text) => `<p class="mt-4 max-w-3xl text-base leading-relaxed text-slate-700">${escapeHtml(text)}</p>`),
+        `</section>`,
+      ].join('');
+      html = html.replace('<div class="min-h-[60vh]" aria-busy="true"></div>', staticBody);
+    } else if (page.summary) {
       html = html.replace(/<h1\b[^>]*>[\s\S]*?<\/h1>/, (heading) => `${heading}${renderSummary(page.summary)}`);
     }
     for (const [sourcePath, builtPath] of Object.entries(builtAssets)) {

@@ -89,13 +89,15 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
               />
             ) : study.id === 'umbrella' ? (
               <img
-                src="/projects/umbrella-third-party-form.png"
+                src="/projects/umbrella-third-party-form.webp"
                 alt="Umbrella add a new third party form preview"
+                width={1440}
+                height={876}
                 loading="lazy"
                 className="h-full w-full rounded-xl object-cover transition-transform duration-700 ease-out motion-reduce:transition-none group-hover:scale-[1.02]"
               />
             ) : (
-              <img src={study.heroImage} alt={`${study.title} project preview`} referrerPolicy="no-referrer" loading="lazy" className="h-full w-full object-cover rounded-xl transition-transform duration-700 ease-out motion-reduce:transition-none group-hover:scale-[1.02]" />
+              <img src={study.heroImage} alt={`${study.title} project preview`} width={1440} height={876} referrerPolicy="no-referrer" loading="lazy" className="h-full w-full object-cover rounded-xl transition-transform duration-700 ease-out motion-reduce:transition-none group-hover:scale-[1.02]" />
             )}
           </div>
           <motion.div
@@ -109,7 +111,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
             }}
           >
             <motion.p variants={appearTextVariants} className="mb-4 text-[11px] font-bold uppercase tracking-[0.15em] text-slate-600">{study.category}</motion.p>
-            <motion.h3 variants={appearTextVariants} className="max-w-xl text-4xl font-bold leading-[0.98] tracking-[-0.055em] text-slate-950 transition-colors duration-300 group-hover:text-slate-700 sm:text-5xl lg:text-[clamp(2.25rem,3.1vw,3.35rem)]">{story.headline}</motion.h3>
+            <motion.h3 id={`project-${study.id}-heading`} variants={appearTextVariants} className="max-w-xl text-4xl font-bold leading-[0.98] tracking-[-0.055em] text-slate-950 transition-colors duration-300 group-hover:text-slate-700 sm:text-5xl lg:text-[clamp(2.25rem,3.1vw,3.35rem)]">{story.headline}</motion.h3>
             <div className="mt-6 divide-y divide-slate-200 border-t border-slate-200">
               {([['The person', story.person], ['The decision', story.decision], ['What shipped', story.shipped]] as const).map(([label, copy]) => (
                 <motion.div key={label} variants={appearTextVariants} className="grid min-w-0 gap-2 py-4 sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-4">

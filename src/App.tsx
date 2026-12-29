@@ -16,6 +16,7 @@ import { usePortfolioNavigation } from './hooks/usePortfolioNavigation';
 import { usePageMetadata } from './hooks/usePageMetadata';
 import { useGoogleAnalytics } from './hooks/useGoogleAnalytics';
 import { useContentProtection } from './hooks/useContentProtection';
+import { useWebMCP } from './hooks/useWebMCP';
 
 export default function App({ initialPath }: { initialPath?: string } = {}) {
   useEffect(() => {
@@ -53,10 +54,23 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
   usePageMetadata(route);
   useGoogleAnalytics(measurementId, routePath, metadataTitle);
   useContentProtection();
+  useWebMCP({
+    caseStudies,
+    onNavigate: navigateTo,
+    onSelectCaseStudy: handleCaseStudySelect,
+    onOpenChat: () => setIsContactOpen(true),
+  });
 
   return (
     <div className="portfolio-canvas-backdrop min-h-screen w-full text-[#111111]">
       <div className="portfolio-protected relative isolate min-h-screen w-full flex flex-col text-[#111111]">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 retro-button px-4 py-2 text-sm"
+        >
+          Skip to main content
+        </a>
+
         {/* Header */}
         <Header
           currentPage={route.page}
@@ -65,7 +79,7 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
 
         <div className="flex-1">
           {/* Main Content View */}
-          <main key={pageKey}>
+          <main id="main-content" key={pageKey}>
             <Suspense fallback={<div className="min-h-[60vh]" aria-busy="true" />}>
               {route.page === 'home' && (
                 <HomePage

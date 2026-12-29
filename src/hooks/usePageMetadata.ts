@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import type { PortfolioRoute } from '../types';
+import { HOME_FAQS, SITE_MODIFIED_DATE, SITE_PUBLISHED_DATE, SITE_URL } from '../data/seoContent';
 
 export const usePageMetadata = (route: PortfolioRoute) => {
   useEffect(() => {
@@ -45,75 +46,157 @@ export const usePageMetadata = (route: PortfolioRoute) => {
     const canonicalPath = route.page === 'case-study'
       ? `/case-studies/${route.caseStudy.id}`
       : route.page === 'about' ? '/about' : '/';
-    document.querySelector('link[rel="canonical"]')?.setAttribute('href', `https://www.roushan.in${canonicalPath}`);
-    document.querySelector('meta[property="og:url"]')?.setAttribute('content', `https://www.roushan.in${canonicalPath}`);
+    const canonicalUrl = `${SITE_URL}${canonicalPath}`;
+    document.querySelector('link[rel="canonical"]')?.setAttribute('href', canonicalUrl);
+    document.querySelector('meta[property="og:url"]')?.setAttribute('content', canonicalUrl);
     document.querySelector('meta[property="og:title"]')?.setAttribute('content', title);
     document.querySelector('meta[property="og:description"]')?.setAttribute('content', description);
     document.querySelector('meta[name="twitter:title"]')?.setAttribute('content', title);
     document.querySelector('meta[name="twitter:description"]')?.setAttribute('content', description);
-    const jsonLd = route.page === 'case-study'
-      ? {
-          '@context': 'https://schema.org',
-          '@type': 'Article',
-          name: title,
-          headline: title,
-          url: `https://www.roushan.in${canonicalPath}`,
-          description,
-          abstract: [
-            `Role: ${route.caseStudy.role}.`,
-            `Industry: ${route.caseStudy.category}.`,
-            `Problem: ${route.caseStudy.overview.split(/\n\s*\n/)[0]}`,
-            `Solution: ${route.caseStudy.designText}`,
-            `Impact: ${route.caseStudy.impactText || 'No quantified outcome is documented.'}`,
-          ].join(' '),
-          mainEntityOfPage: `https://www.roushan.in${canonicalPath}`,
-          creator: { '@type': 'Person', '@id': 'https://www.roushan.in/#person', name: 'Roushan Kumar', url: 'https://www.roushan.in/' },
-          author: { '@id': 'https://www.roushan.in/#person' },
-          keywords: route.caseStudy.tags?.join(', '),
-        }
-      : {
-          '@context': 'https://schema.org',
-          '@type': 'Person',
-          name: 'Roushan Kumar',
-          '@id': 'https://www.roushan.in/#person',
-          url: 'https://www.roushan.in/',
-          jobTitle: 'UI UX Designer',
-          description: route.page === 'home'
-            ? 'UX/UI designer in Ahmedabad, India, with 6+ years designing B2B SaaS, fintech, enterprise workflows, and mobile products.'
-            : description,
-          address: {
-            '@type': 'PostalAddress',
-            addressLocality: 'Ahmedabad',
-            addressRegion: 'Gujarat',
-            addressCountry: 'IN',
-          },
-          sameAs: [
-            'https://www.linkedin.com/in/roushankuma/',
-            'https://www.behance.net/roushankuma',
-            'https://dribbble.com/roushankr',
-          ],
-          knowsAbout: [
-            'UX design', 'UI design', 'Product design', 'SaaS', 'B2B', 'Fintech',
-            'Enterprise workflows', 'Mobile experiences', 'User research', 'Design systems',
-          ],
-        };
-    const schema = route.page === 'home'
+
+    const person = {
+      '@type': 'Person',
+      name: 'Roushan Kumar',
+      '@id': `${SITE_URL}/#person`,
+      url: `${SITE_URL}/`,
+      image: `${SITE_URL}/social-preview.png`,
+      jobTitle: 'UI UX Designer',
+      description: route.page === 'home'
+        ? 'UX/UI designer in Ahmedabad, India, with 6+ years designing B2B SaaS, fintech, enterprise workflows, and mobile products.'
+        : description,
+      worksFor: {
+        '@type': 'Organization',
+        name: 'Indus University',
+        url: 'https://indusuni.ac.in',
+      },
+      hasOccupation: {
+        '@type': 'Occupation',
+        name: 'UI UX Designer',
+        skills: 'B2B SaaS, Fintech, Enterprise Workflows, Design Systems, UX/UI Design',
+      },
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: 'Ahmedabad',
+        addressRegion: 'Gujarat',
+        addressCountry: 'IN',
+      },
+      email: 'roushan.ux@gmail.com',
+      sameAs: [
+        'https://www.linkedin.com/in/roushankuma/',
+        'https://www.behance.net/roushankuma',
+        'https://dribbble.com/roushankr',
+      ],
+      knowsAbout: [
+        'UX design', 'UI design', 'Product design', 'SaaS', 'B2B', 'Fintech',
+        'Enterprise workflows', 'Mobile experiences', 'User research', 'Design systems',
+      ],
+    };
+
+    const breadcrumbItems = [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+      ...(route.page === 'about'
+        ? [{ '@type': 'ListItem', position: 2, name: 'About', item: `${SITE_URL}/about` }]
+        : route.page === 'case-study'
+          ? [{ '@type': 'ListItem', position: 2, name: route.caseStudy.title, item: canonicalUrl }]
+          : []),
+    ];
+
+    const breadcrumb = {
+      '@type': 'BreadcrumbList',
+      '@id': `${canonicalUrl}#breadcrumb`,
+      itemListElement: breadcrumbItems,
+    };
+
+    const schema = route.page === 'case-study'
       ? {
           '@context': 'https://schema.org',
           '@graph': [
-            jsonLd,
             {
-              '@type': 'WebSite',
-              '@id': 'https://www.roushan.in/#website',
-              url: 'https://www.roushan.in/',
-              name: 'Roushan Kumar | UX/UI Designer',
+              '@type': 'Article',
+              name: title,
+              headline: title,
+              url: canonicalUrl,
               description,
-              inLanguage: 'en-IN',
-              publisher: { '@id': 'https://www.roushan.in/#person' },
+              datePublished: SITE_PUBLISHED_DATE,
+              dateModified: SITE_MODIFIED_DATE,
+              abstract: [
+                `Role: ${route.caseStudy.role}.`,
+                `Industry: ${route.caseStudy.category}.`,
+                `Problem: ${route.caseStudy.overview.split(/\n\s*\n/)[0]}`,
+                `Solution: ${route.caseStudy.designText}`,
+                `Impact: ${route.caseStudy.impactText || 'No quantified outcome is documented.'}`,
+              ].join(' '),
+              mainEntityOfPage: canonicalUrl,
+              creator: { '@type': 'Person', '@id': `${SITE_URL}/#person`, name: 'Roushan Kumar', url: `${SITE_URL}/` },
+              author: { '@id': `${SITE_URL}/#person` },
+              keywords: route.caseStudy.tags?.join(', '),
             },
+            breadcrumb,
           ],
         }
-      : jsonLd;
+      : route.page === 'about'
+        ? {
+            '@context': 'https://schema.org',
+            '@graph': [
+              person,
+              {
+                '@type': 'WebPage',
+                '@id': `${canonicalUrl}#webpage`,
+                url: canonicalUrl,
+                name: title,
+                datePublished: SITE_PUBLISHED_DATE,
+                dateModified: SITE_MODIFIED_DATE,
+                inLanguage: 'en-IN',
+                about: { '@id': `${SITE_URL}/#person` },
+                breadcrumb: { '@id': `${canonicalUrl}#breadcrumb` },
+              },
+              breadcrumb,
+            ],
+          }
+        : {
+            '@context': 'https://schema.org',
+            '@graph': [
+              person,
+              {
+                '@type': 'WebSite',
+                '@id': `${SITE_URL}/#website`,
+                url: `${SITE_URL}/`,
+                name: 'Roushan Kumar | UX/UI Designer',
+                description,
+                inLanguage: 'en-IN',
+                publisher: { '@id': `${SITE_URL}/#person` },
+              },
+              {
+                '@type': 'WebPage',
+                '@id': `${SITE_URL}/#webpage`,
+                url: `${SITE_URL}/`,
+                name: title,
+                isPartOf: { '@id': `${SITE_URL}/#website` },
+                about: { '@id': `${SITE_URL}/#person` },
+                datePublished: SITE_PUBLISHED_DATE,
+                dateModified: SITE_MODIFIED_DATE,
+                inLanguage: 'en-IN',
+                speakable: {
+                  '@type': 'SpeakableSpecification',
+                  cssSelector: ['#home-h1', '#intro-summary', '#faq'],
+                },
+                breadcrumb: { '@id': `${SITE_URL}/#breadcrumb` },
+              },
+              breadcrumb,
+              {
+                '@type': 'FAQPage',
+                '@id': `${SITE_URL}/#faq`,
+                mainEntity: HOME_FAQS.map((item) => ({
+                  '@type': 'Question',
+                  name: item.question,
+                  acceptedAnswer: {
+                    '@type': 'Answer',
+                    text: item.answer,
+                  },
+                })),
+              },
+            ],
+          };
     const schemaTag = document.querySelector<HTMLScriptElement>('#page-jsonld');
     if (schemaTag) schemaTag.textContent = JSON.stringify(schema);
   }, [route]);
