@@ -1166,7 +1166,7 @@ export const EXPERIENCES: ExperienceItem[] = [
     company: "Indus University",
     role: "UX Design (Assistant Professor & Course Coordinator)",
     workMode: "On-site (Ahmedabad)",
-    logoUrl: "/indus-design-school-logo.png",
+    logoUrl: "/assets/aistudio/image_561a6f3a.png",
     websiteUrl: "https://indusuni.ac.in",
     description:
       "Led curriculum development and academic strategy across UI/UX, Industrial Design, and Fashion Design M.Des programs. Coordinated interdisciplinary courses, industry partnerships, and academic assessments for postgraduate students. Mentored students on thesis projects, design thinking, and portfolio development for industry readiness.",

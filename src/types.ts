@@ -90,6 +90,7 @@ export interface ExperienceItem {
   role: string;
   description?: string;
   logoUrl?: string;
+  mobileLogoUrl?: string;
   logoInitials?: string;
   logoColor?: string;
   websiteUrl?: string;

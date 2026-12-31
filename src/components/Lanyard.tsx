@@ -282,11 +282,11 @@ const buildCardGeometry = (layout: { width: number; height: number; radius: numb
     bevelEnabled: true,
     bevelThickness: BEVEL,
     bevelSize: BEVEL,
-    bevelSegments: 5,
-    curveSegments: 24,
+    bevelSegments: 3,
+    curveSegments: 16,
   });
   body.translate(0, 0, -THICKNESS / 2);
-  const face = new THREE.ShapeGeometry(outline, 24);
+  const face = new THREE.ShapeGeometry(outline, 16);
   const position = face.getAttribute('position');
   const uv = face.getAttribute('uv');
   for (let i = 0; i < position.count; i++) {
@@ -305,8 +305,8 @@ const buildClampGeometry = (width: number) => {
     bevelEnabled: true,
     bevelThickness: 0.014,
     bevelSize: 0.014,
-    bevelSegments: 6,
-    curveSegments: 10,
+    bevelSegments: 3,
+    curveSegments: 8,
   });
   geometry.translate(0, 0, -0.01);
   return geometry;
@@ -375,8 +375,12 @@ const makeCanvasTexture = (canvas: HTMLCanvasElement, anisotropy: number, dynami
   return texture;
 };
 
-const buildGrainTexture = () => {
-  const size = 128;
+let cachedGrainTexture: THREE.CanvasTexture | null = null;
+let cachedWeaveTexture: THREE.DataTexture | null = null;
+
+const getGrainTexture = () => {
+  if (cachedGrainTexture) return cachedGrainTexture;
+  const size = 64;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
@@ -409,11 +413,13 @@ const buildGrainTexture = () => {
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
   texture.repeat.set(5, 7);
+  cachedGrainTexture = texture;
   return texture;
 };
 
-const buildWeaveTexture = () => {
-  const size = 128;
+const getWeaveTexture = () => {
+  if (cachedWeaveTexture) return cachedWeaveTexture;
+  const size = 64;
   const threads = 8;
   const random = seeded(19);
   const fiber = Float32Array.from({ length: size * size }, () => random());
@@ -452,6 +458,7 @@ const buildWeaveTexture = () => {
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.generateMipmaps = true;
   texture.needsUpdate = true;
+  cachedWeaveTexture = texture;
   return texture;
 };
 
@@ -1009,7 +1016,12 @@ const Lanyard = ({
     freeDrag,
   };
 
+  const isFirstRenderRef = useRef(true);
   useEffect(() => {
+    if (isFirstRenderRef.current) {
+      isFirstRenderRef.current = false;
+      return;
+    }
     applyRef.current?.();
   });
 
@@ -1019,7 +1031,7 @@ const Lanyard = ({
 
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'default' });
     } catch {
       return undefined;
     }
@@ -1059,8 +1071,8 @@ const Lanyard = ({
     const strapTexture = makeCanvasTexture(strapCanvas, anisotropy, false);
     strapTexture.wrapS = THREE.ClampToEdgeWrapping;
     strapTexture.wrapT = THREE.RepeatWrapping;
-    const grain = buildGrainTexture();
-    const weave = buildWeaveTexture();
+    const grain = getGrainTexture();
+    const weave = getWeaveTexture();
     const foilUniforms = {
       foilStrength: { value: 0 },
       foilAspect: { value: 1.4 },
@@ -1068,7 +1080,7 @@ const Lanyard = ({
       foilFill: { value: new THREE.Vector3() },
       foilTop: { value: new THREE.Vector3() },
     };
-    const injectFoil = (parameters: any, renderer: any) => {
+    const injectFoil = (parameters: any) => {
       const material = parameters as any;
       Object.assign(material.uniforms, foilUniforms);
       material.vertexShader = material.vertexShader
@@ -1089,8 +1101,12 @@ const Lanyard = ({
       normalMap: grain,
       normalScale: new THREE.Vector2(0.06, 0.06),
     });
-    frontMaterial.onBeforeCompile = injectFoil;
-    backMaterial.onBeforeCompile = injectFoil;
+    let hasFoilShader = false;
+    if (settingsRef.current?.finish === 'holographic') {
+      frontMaterial.onBeforeCompile = injectFoil;
+      backMaterial.onBeforeCompile = injectFoil;
+      hasFoilShader = true;
+    }
     const edgeMaterial = new THREE.MeshPhysicalMaterial();
     const metalMaterial = new THREE.MeshStandardMaterial({ metalness: 1 });
     const bandMaterial = new THREE.MeshPhysicalMaterial({
@@ -1108,7 +1124,7 @@ const Lanyard = ({
     const bodyMesh = new THREE.Mesh(undefined as any, edgeMaterial);
     const frontMesh = new THREE.Mesh(undefined as any, frontMaterial);
     const backMesh = new THREE.Mesh(undefined as any, backMaterial);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(RING_RADIUS, RING_TUBE, 18, 72), metalMaterial);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(RING_RADIUS, RING_TUBE, 12, 40), metalMaterial);
     ring.rotation.y = Math.PI / 2 - 0.7;
     cardGroup.add(bodyMesh, frontMesh, backMesh, ring);
     scene.add(cardGroup);
@@ -1121,7 +1137,7 @@ const Lanyard = ({
     const clampGroup = new THREE.Group();
     const clampMesh = new THREE.Mesh(buildClampGeometry(STRAP_WIDTH), metalMaterial);
     clampMesh.position.y = EYELET_RADIUS + CLAMP_BODY / 2 - 0.004;
-    const eyelet = new THREE.Mesh(new THREE.TorusGeometry(EYELET_RADIUS, 0.0105, 14, 40), metalMaterial);
+    const eyelet = new THREE.Mesh(new THREE.TorusGeometry(EYELET_RADIUS, 0.0105, 10, 24), metalMaterial);
     clampGroup.add(clampMesh, eyelet);
     scene.add(clampGroup);
 
@@ -1148,6 +1164,7 @@ const Lanyard = ({
     let imageToken = 0;
     let logoImageToken = 0;
     let backVideoToken = 0;
+    let backVideoRequested = false;
     let backVideoEl: HTMLVideoElement | null = null;
     let backVideoReady = false;
     let backVideoFramePainted = false;
@@ -1168,9 +1185,35 @@ const Lanyard = ({
       backVideoFramePainted = false;
     };
 
+    const ensureBackVideoLoaded = () => {
+      const backVideoKey = settingsRef.current?.backVideo ?? '';
+      if (!backVideoKey || reducedMotion || backVideoEl || !alive) return;
+      backVideoRequested = true;
+      const token = ++backVideoToken;
+      const video = document.createElement('video');
+      video.crossOrigin = 'anonymous';
+      video.loop = true;
+      video.muted = true;
+      video.playsInline = true;
+      video.preload = 'metadata';
+      video.setAttribute('playsinline', '');
+      video.setAttribute('webkit-playsinline', '');
+      const handleReady = () => {
+        if (!alive || token !== backVideoToken) return;
+        backVideoReady = true;
+        repaintBackFace();
+        start();
+      };
+      video.addEventListener('loadeddata', handleReady, { once: true });
+      video.addEventListener('canplay', handleReady, { once: true });
+      backVideoEl = video;
+      video.src = backVideoKey;
+    };
+
     const ensureBackVideoPlaying = () => {
-      if (reducedMotion || !visible || document.hidden || !backVideoEl) return;
-      if (backVideoEl.paused) backVideoEl.play().catch(() => {});
+      if (reducedMotion || !visible || document.hidden) return;
+      ensureBackVideoLoaded();
+      if (backVideoEl && backVideoEl.paused) backVideoEl.play().catch(() => {});
     };
 
     const rebuildCarouselTrack = () => {
@@ -1314,18 +1357,26 @@ const Lanyard = ({
       const imageKey = `${s.frontImage}|${s.backImage}|${s.strapImage}`;
       if (imageKey !== applied.imageKey) {
         const token = ++imageToken;
-        Promise.all([
-          loadImage(imageCache, s.frontImage),
-          loadImage(imageCache, s.backImage),
-          loadImage(imageCache, s.strapImage),
-        ]).then(([front, back, strap]) => {
+        loadImage(imageCache, s.frontImage).then((front) => {
           if (!alive || token !== imageToken) return;
           images.front = front;
-          images.back = back;
-          images.strap = strap;
           paintFaces();
-          repaintStrap();
         });
+        loadImage(imageCache, s.backImage).then((back) => {
+          if (!alive || token !== imageToken) return;
+          images.back = back;
+          repaintBackFace();
+          start();
+        });
+        if (s.strapImage) {
+          loadImage(imageCache, s.strapImage).then((strap) => {
+            if (!alive || token !== imageToken) return;
+            images.strap = strap;
+            repaintStrap();
+          });
+        } else {
+          images.strap = null;
+        }
       }
       const logoKey = (s.frontLogos ?? []).map((item) => `${item.name}:${item.logoUrl ?? ''}`).join('|');
       if (logoKey !== applied.logoKey) {
@@ -1345,27 +1396,10 @@ const Lanyard = ({
       }
       const backVideoKey = s.backVideo ?? '';
       if (backVideoKey !== applied.backVideoKey) {
-        const token = ++backVideoToken;
+        ++backVideoToken;
         releaseBackVideo();
-        if (backVideoKey && !reducedMotion) {
-          const video = document.createElement('video');
-          video.crossOrigin = 'anonymous';
-          video.loop = true;
-          video.muted = true;
-          video.playsInline = true;
-          video.preload = 'metadata';
-          video.setAttribute('playsinline', '');
-          video.setAttribute('webkit-playsinline', '');
-          const handleReady = () => {
-            if (!alive || token !== backVideoToken) return;
-            backVideoReady = true;
-            repaintBackFace();
-            start();
-          };
-          video.addEventListener('loadeddata', handleReady, { once: true });
-          video.addEventListener('canplay', handleReady, { once: true });
-          backVideoEl = video;
-          video.src = backVideoKey;
+        if (backVideoRequested && backVideoKey && !reducedMotion) {
+          ensureBackVideoLoaded();
         } else {
           repaintBackFace();
         }
@@ -1375,6 +1409,16 @@ const Lanyard = ({
       if (s.strapColor !== applied.strapColor) repaintStrap();
 
       const finishConfig = FINISHES[s.finish] || FINISHES.glossy;
+      const needsFoil = finishConfig.foil > 0;
+      if (needsFoil !== hasFoilShader) {
+        hasFoilShader = needsFoil;
+        frontMaterial.onBeforeCompile = needsFoil ? injectFoil : () => {};
+        backMaterial.onBeforeCompile = needsFoil ? injectFoil : () => {};
+        frontMaterial.customProgramCacheKey = () => (needsFoil ? 'lanyard-foil' : 'lanyard-plain');
+        backMaterial.customProgramCacheKey = () => (needsFoil ? 'lanyard-foil' : 'lanyard-plain');
+        frontMaterial.needsUpdate = true;
+        backMaterial.needsUpdate = true;
+      }
       const card = parseColor(s.cardColor, [1, 1, 1]);
       [frontMaterial, backMaterial].forEach((material) => {
         material.roughness = finishConfig.roughness;
@@ -1546,10 +1590,13 @@ const Lanyard = ({
       const hasCarousel = !reducedMotion && carouselLoopWidth > 0 && (settingsRef.current?.frontLogos?.length ?? 0) > 0;
       if (hasCarousel) {
         carouselOffset = (carouselOffset + dt * CAROUSEL_SPEED_PX_PER_SEC) % carouselLoopWidth;
-        if (isFrontFacing && now - lastCarouselPaint >= 33) {
+        if (isFrontFacing && now - lastCarouselPaint >= 42) {
           lastCarouselPaint = now;
           repaintFrontCarousel();
         }
+      }
+      if (isBackFacing && settingsRef.current?.backVideo && !backVideoEl && !reducedMotion) {
+        ensureBackVideoLoaded();
       }
       const hasBackVideo = !reducedMotion && Boolean(settingsRef.current?.backVideo) && backVideoReady && backVideoEl !== null;
       if (hasBackVideo && backVideoEl) {
@@ -1558,7 +1605,7 @@ const Lanyard = ({
         } else if (backVideoFramePainted && !backVideoEl.paused) {
           backVideoEl.pause();
         }
-        if (!backVideoFramePainted || (isBackFacing && now - lastBackVideoPaint >= 33)) {
+        if (!backVideoFramePainted || (isBackFacing && now - lastBackVideoPaint >= 42)) {
           lastBackVideoPaint = now;
           repaintBackFace();
         }
@@ -1636,10 +1683,10 @@ const Lanyard = ({
       const s = settingsRef.current;
       if (!s?.interactive || event.button > 0 || sim.grab) return;
       if (s.freeDrag && !isPointInCanvas(event.clientX, event.clientY)) return;
-      ensureBackVideoPlaying();
       toPointer(event);
       const hit = pickCard();
       if (!hit) return;
+      ensureBackVideoPlaying();
       sim.grab = {
         local: hit.point.clone().sub(sim.body.position).applyQuaternion(sim.body.quaternion.clone().invert()),
         rotation: sim.body.quaternion.clone(),
@@ -1770,7 +1817,7 @@ const Lanyard = ({
     const intersectionObserver = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       if (visible) {
-        ensureBackVideoPlaying();
+        if (backVideoEl) ensureBackVideoPlaying();
         start();
       } else if (backVideoEl && !backVideoEl.paused) {
         backVideoEl.pause();
@@ -1779,7 +1826,7 @@ const Lanyard = ({
     intersectionObserver.observe(stageEl);
     const onVisibility = () => {
       if (!document.hidden) {
-        ensureBackVideoPlaying();
+        if (backVideoEl) ensureBackVideoPlaying();
         start();
       } else if (backVideoEl && !backVideoEl.paused) {
         backVideoEl.pause();
@@ -1811,7 +1858,7 @@ const Lanyard = ({
       }
       [bodyMesh, frontMesh, backMesh, ring, clampMesh, eyelet, band].forEach((mesh) => mesh.geometry?.dispose());
       [frontMaterial, backMaterial, edgeMaterial, metalMaterial, bandMaterial].forEach((material) => material.dispose());
-      [frontTexture, backTexture, strapTexture, grain, weave].forEach((texture) => texture.dispose());
+      [frontTexture, backTexture, strapTexture].forEach((texture) => texture.dispose());
       environment.dispose();
       renderer.dispose();
       container.classList.remove('lanyard-above');

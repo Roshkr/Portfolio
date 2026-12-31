@@ -26,7 +26,7 @@ export const CompanyLogoMark: React.FC<CompanyLogoProps> = ({
   // By default, full photos use 'cover', whereas explicit vector logos or webp/svg look best with contain if needed
   const isSvgOrWebp = logoUrl?.endsWith('.svg') || logoUrl?.endsWith('.webp') || logoUrl?.includes('logo');
   const resolvedFit = fitMode || (isSvgOrWebp ? 'contain' : 'cover');
-  const containPaddingClass = mobileFlush || mobileLogoUrl ? 'p-0 sm:p-4' : 'p-3 sm:p-4';
+  const containPaddingClass = mobileFlush || mobileLogoUrl ? 'p-0 sm:p-3' : 'p-2 sm:p-3';
 
   const imgElement = logoUrl && !hasError ? (
     <img
@@ -35,6 +35,7 @@ export const CompanyLogoMark: React.FC<CompanyLogoProps> = ({
       className={`w-full h-full transition-transform duration-300 group-hover:scale-105 ${resolvedFit === 'contain' ? 'object-contain' : 'object-cover'}`}
       onError={() => setHasError(true)}
       loading="lazy"
+      decoding="async"
     />
   ) : null;
 

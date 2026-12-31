@@ -42,13 +42,13 @@ export const useWebMCP = ({
 
     register({
       name: 'navigateToSection',
-      description: 'Navigate to a portfolio page (home or about) or jump to a homepage section (#overview, #projects, #comparison, #faq, #contact).',
+      description: 'Navigate to a portfolio page (home or about) or jump to a homepage section (#projects, #contact).',
       inputSchema: {
         type: 'object',
         properties: {
           target: {
             type: 'string',
-            enum: ['home', 'about', 'overview', 'projects', 'comparison', 'faq', 'contact'],
+            enum: ['home', 'about', 'projects', 'contact'],
             description: 'The page or section identifier to open.',
           },
         },

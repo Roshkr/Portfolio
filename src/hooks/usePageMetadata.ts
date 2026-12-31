@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import type { PortfolioRoute } from '../types';
-import { HOME_FAQS, SITE_MODIFIED_DATE, SITE_PUBLISHED_DATE, SITE_URL } from '../data/seoContent';
+import { SITE_MODIFIED_DATE, SITE_PUBLISHED_DATE, SITE_URL } from '../data/seoContent';
 
 export const usePageMetadata = (route: PortfolioRoute) => {
   useEffect(() => {
@@ -81,14 +81,22 @@ export const usePageMetadata = (route: PortfolioRoute) => {
         addressCountry: 'IN',
       },
       email: 'roushan.ux@gmail.com',
+      telephone: '+91-83499-33768',
+      alumniOf: [
+        { '@type': 'CollegeOrUniversity', name: 'Karnavati University', url: 'https://karnavatiuniversity.edu.in' },
+        { '@type': 'CollegeOrUniversity', name: 'Avantika University', url: 'https://www.avantikauniversity.edu.in' },
+        { '@type': 'CollegeOrUniversity', name: 'Devi Ahilya Vishwavidyalaya (DAVV)', url: 'https://www.dauniv.ac.in' },
+      ],
       sameAs: [
         'https://www.linkedin.com/in/roushankuma/',
         'https://www.behance.net/roushankuma',
         'https://dribbble.com/roushankr',
       ],
       knowsAbout: [
-        'UX design', 'UI design', 'Product design', 'SaaS', 'B2B', 'Fintech',
-        'Enterprise workflows', 'Mobile experiences', 'User research', 'Design systems',
+        'UX design', 'UI design', 'Product design', 'B2B SaaS', 'Fintech',
+        'Enterprise workflows', 'Mobile experiences', 'User research',
+        'Usability testing', 'Information architecture', 'Interaction design',
+        'Design systems', 'WCAG accessibility', 'AI-assisted prototyping',
       ],
     };
 
@@ -178,23 +186,11 @@ export const usePageMetadata = (route: PortfolioRoute) => {
                 inLanguage: 'en-IN',
                 speakable: {
                   '@type': 'SpeakableSpecification',
-                  cssSelector: ['#home-h1', '#intro-summary', '#faq'],
+                  cssSelector: ['#home-h1'],
                 },
                 breadcrumb: { '@id': `${SITE_URL}/#breadcrumb` },
               },
               breadcrumb,
-              {
-                '@type': 'FAQPage',
-                '@id': `${SITE_URL}/#faq`,
-                mainEntity: HOME_FAQS.map((item) => ({
-                  '@type': 'Question',
-                  name: item.question,
-                  acceptedAnswer: {
-                    '@type': 'Answer',
-                    text: item.answer,
-                  },
-                })),
-              },
             ],
           };
     const schemaTag = document.querySelector<HTMLScriptElement>('#page-jsonld');

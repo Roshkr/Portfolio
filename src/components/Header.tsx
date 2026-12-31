@@ -34,6 +34,14 @@ export const Header: React.FC<HeaderProps> = ({
         <nav aria-label="Main navigation" className="flex items-center gap-2 sm:gap-3">
           <a
             href="/about"
+            onPointerEnter={() => {
+              import('../pages/AboutPage');
+              import('./Lanyard');
+            }}
+            onFocus={() => {
+              import('../pages/AboutPage');
+              import('./Lanyard');
+            }}
             onClick={(event) => {
               if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
                 event.preventDefault();

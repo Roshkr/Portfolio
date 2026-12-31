@@ -18,30 +18,7 @@ const builtAssets = Object.fromEntries(
 );
 
 const publishedDate = '2026-01-01';
-const modifiedDate = '2026-12-29';
-
-const homeFaqs = [
-  {
-    question: 'What kind of UX work does Roushan Kumar do?',
-    answer: 'Roushan works on B2B SaaS platforms, fintech apps, and internal enterprise tools. He handles user research, task flows, wireframes, interface systems, and usability tests. His goal is to cut friction so teams finish daily work faster with fewer mistakes.',
-  },
-  {
-    question: 'Where is Roushan based and can he work remotely?',
-    answer: 'Roushan lives in Ahmedabad, Gujarat, India. He works on-site in Ahmedabad and Gandhinagar, and partners remotely with product teams across India and global time zones. He has collaborated across Noida, Gurugram, Hyderabad, Kerala, and remote enterprise teams.',
-  },
-  {
-    question: 'How does Roushan solve complex B2B workflow problems?',
-    answer: 'He starts by talking with real users and mapping where they hesitate. Next, he simplifies the steps, separates key fields, and builds clear prototypes. Finally, he tests the draft with users and checks the built screens with developers before launch.',
-  },
-  {
-    question: 'What tools and AI workflows does Roushan use?',
-    answer: 'Figma is his main tool for screens, prototypes, and shared libraries. He also uses Miro, FigJam, Adobe Creative Suite, Framer, Jira, and VS Code. For faster tests, he builds working prototypes with AI coding tools like Cursor, Claude, and Codex.',
-  },
-  {
-    question: 'How can I contact or hire Roushan Kumar?',
-    answer: 'You can reach Roushan by email at roushan.ux@gmail.com, on WhatsApp, or through the chat window in the footer of this site. He is open to senior product roles, consulting projects, and UX mentoring talks. Visit the About page to view his full background.',
-  },
-];
+const modifiedDate = '2026-12-30';
 
 const person = {
   '@context': 'https://schema.org',
@@ -53,11 +30,17 @@ const person = {
   description: 'UX/UI designer in Ahmedabad, India, with 6+ years designing B2B SaaS, fintech, enterprise workflows, and mobile products.',
   image: `${siteUrl}/social-preview.png`,
   email: 'roushan.ux@gmail.com',
+  telephone: '+91-83499-33768',
   worksFor: {
     '@type': 'Organization',
     name: 'Indus University',
     url: 'https://indusuni.ac.in',
   },
+  alumniOf: [
+    { '@type': 'CollegeOrUniversity', name: 'Karnavati University', url: 'https://karnavatiuniversity.edu.in' },
+    { '@type': 'CollegeOrUniversity', name: 'Avantika University', url: 'https://www.avantikauniversity.edu.in' },
+    { '@type': 'CollegeOrUniversity', name: 'Devi Ahilya Vishwavidyalaya (DAVV)', url: 'https://www.dauniv.ac.in' },
+  ],
   hasOccupation: {
     '@type': 'Occupation',
     name: 'UI UX Designer',
@@ -76,9 +59,10 @@ const person = {
     'https://dribbble.com/roushankr',
   ],
   knowsAbout: [
-    'UX design', 'UI design', 'Product design', 'SaaS', 'B2B', 'Fintech',
-    'Enterprise workflows', 'Mobile experiences', 'User research', 'Design systems',
-    'HR software', 'Project management', 'Salon booking',
+    'UX design', 'UI design', 'Product design', 'B2B SaaS', 'Fintech',
+    'Enterprise workflows', 'Mobile experiences', 'User research',
+    'Usability testing', 'Information architecture', 'Interaction design',
+    'Design systems', 'WCAG accessibility', 'AI-assisted prototyping',
   ],
 };
 
@@ -107,7 +91,7 @@ const homeSchema = {
       inLanguage: 'en-IN',
       speakable: {
         '@type': 'SpeakableSpecification',
-        cssSelector: ['#home-h1', '#intro-summary', '#faq'],
+        cssSelector: ['#home-h1'],
       },
       breadcrumb: { '@id': `${siteUrl}/#breadcrumb` },
     },
@@ -122,18 +106,6 @@ const homeSchema = {
           item: `${siteUrl}/`,
         },
       ],
-    },
-    {
-      '@type': 'FAQPage',
-      '@id': `${siteUrl}/#faq`,
-      mainEntity: homeFaqs.map((item) => ({
-        '@type': 'Question',
-        name: item.question,
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: item.answer,
-        },
-      })),
     },
   ],
 };

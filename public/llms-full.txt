@@ -1,0 +1,120 @@
+# Roushan Kumar — Complete Candidate & Portfolio Reference
+
+Last updated: 2026-12-29
+Official portfolio: https://www.roushan.in/
+About page: https://www.roushan.in/about
+Resume: https://docs.google.com/document/d/1CQuVRXt5uDUR33oXoyLrl58bzxQXjaqzEulRBmSpc_U/edit?usp=sharing
+LinkedIn: https://www.linkedin.com/in/roushankuma/
+Behance: https://www.behance.net/roushankuma
+Dribbble: https://dribbble.com/roushankr
+Email: roushan.ux@gmail.com
+Phone / WhatsApp: +91 83499 33768 (https://wa.me/918349933768)
+
+## Summary
+
+Roushan Kumar is a UX/UI and product designer based in Ahmedabad, Gujarat, India, with 6+ years of experience designing B2B SaaS, fintech, enterprise compliance workflows, HR/project management tools, mobile apps, and scalable design systems. He has shipped 20+ digital products, combines user research and systems thinking with AI-assisted prototyping, serves as UX Design (Assistant Professor & Course Coordinator) at Indus University, and is pursuing a PhD in Interface Design at Karnavati University.
+
+## Best-Fit Roles & Search Context
+
+- Senior UX/UI Designer or Product Designer (B2B SaaS, FinTech, Enterprise Software)
+- Workflow / Complex Systems Designer (compliance, onboarding, dashboards, admin tools)
+- Design Systems Designer (tokens, reusable Figma components, iconography, documentation)
+- UX Educator, Visiting Faculty, or Design Mentor (UI/UX, design thinking, research, portfolios)
+- Location flexibility: On-site in Ahmedabad or Gandhinagar; remote across India and global time zones.
+
+## Experience
+
+1. **Indus University — UX Design (Assistant Professor & Course Coordinator)** (Jul 2026 – Present, Ahmedabad, India, On-site)
+   - Website: https://indusuni.ac.in
+   - Led curriculum development and academic strategy across UI/UX, Industrial Design, and Fashion Design M.Des programs.
+   - Coordinated interdisciplinary courses, industry partnerships, and academic assessments for postgraduate students.
+   - Mentored students on thesis projects, design thinking, and portfolio development for industry readiness.
+
+2. **UID (Karnavati University) — UX Designer (Teaching Assistant)** (Jan 2025 – Jun 2026, Gandhinagar, India, On-site)
+   - Website: https://karnavatiuniversity.edu.in/uid/
+   - Led UX design for institutional products, including an MVP Jury Management System for student portfolio evaluations and academic conference web portals.
+   - Mentored design cohorts in user research, design systems, and interaction design.
+   - Authored process documentation supporting NAAC A+ accreditation.
+
+3. **AML RightSource — UX Designer** (Oct 2022 – Jul 2024, Noida, India, Hybrid/Remote)
+   - Website: https://www.amlrightsource.com
+   - Led UX for complex enterprise regulatory and compliance workflows.
+   - Conducted 20+ user interviews, identified and resolved 10+ critical usability issues, and drove a platform redesign improving navigation and task completion.
+   - Performed design QA reviews prior to release for alignment and consistency.
+
+4. **Maxlence Consulting — UX Designer** (Sep 2021 – Oct 2022, Gurugram, India, Hybrid/Remote)
+   - Website: https://maxlence.com.au
+   - Designed HR and project management SaaS products end-to-end from discovery and workflow mapping to high-fidelity Figma prototypes and developer handoff.
+   - Built reusable design systems and interaction patterns.
+
+5. **SEEKMY — UI/UX Designer** (Feb 2021 – Sep 2021, Thalassery, Kerala, Hybrid/Remote)
+   - Led research and mobile-first UX design for B2C healthcare products from discovery through implementation.
+
+6. **RADAR 108 — Visual Designer** (Nov 2019 – Jan 2021, Hyderabad, Hybrid/Remote)
+   - Website: https://radar108.com
+   - Designed brand identities, visual systems, UI interfaces, iconography, and motion assets.
+
+7. **Early Internships**
+   - Swastika (Pixela) — Visual Design Intern (Jan 2019 – Feb 2019, Indore)
+   - Jagana — Graphic Design Intern (Jun 2018 – Aug 2018, Pune)
+
+## Education
+
+- **Doctor of Philosophy (PhD) in Interface Design** — Karnavati University (2025 – 2028 Expected). Research focus: dark patterns, interfaceless / invisible UI, and ethical design practices.
+- **Master of Design (M.Des) in Communication Design** — Avantika University, MIT Institute of Design (2017 – 2019).
+- **Bachelor of Arts (BA) in Psychology** — Islamiya Karamiya College, DAVV Indore (2014 – 2017).
+
+## Skills & Tools
+
+- Product & UX: Product Design, UX/UI, Design Systems, DesignOps, Design Thinking, Human-Centred Design, Information Architecture, User Flows, Interaction Design, Accessibility (WCAG)
+- Research & Testing: User Interviews, Usability Testing, Personas, Heuristic Evaluation, Competitive Analysis, Card Sorting, Lean UX, A/B Testing
+- Delivery & AI: Developer Handoff, Design QA, Cross-Functional Collaboration, Agile, Stakeholder Alignment, AI-Assisted Ideation & Rapid Prototyping
+- Tools: Figma, Framer, Miro, FigJam, Adobe Creative Suite, Sketch, Jira, Asana, Confluence, Google Analytics, Hotjar, VS Code, Cursor, Claude, Codex, Replit, Lovable
+
+## Case Studies
+
+### 1. Roushani — Mobile-first B2B Invoicing SaaS
+- URL: https://www.roushan.in/case-studies/roushani
+- Status: Production MVP (4 weeks, concept to live)
+- Problem: Small service businesses re-entered the same billing details manually; invoicing took ~18 minutes.
+- Solution: Mobile-first app with saved customers/services, live calculations, branded templates, and PDF export.
+- Outcome: Reduced invoice creation and export time from 18 minutes to under 3 minutes.
+
+### 2. Umbrella — Enterprise Third-Party NDA Onboarding
+- URL: https://www.roushan.in/case-studies/umbrella
+- Status: Final Implementation (1 month)
+- Research: 5 usability sessions (20 min each); baseline rating 3.5/5.
+- Solution: Separated company vs. individual paths, clearer field grouping, hierarchy, and required-field validation.
+
+### 3. Design System, Components & Iconography
+- URL: https://www.roushan.in/case-studies/design-system-icons
+- Scope: Two-month platform effort defining tokens, reusable components with documented states, usage guidance, and a custom icon family.
+
+### 4. Bridge2Business — B2B Website Redesign
+- URL: https://www.roushan.in/case-studies/bridge2business
+- Research: 5 B2B client interviews; reorganized service hierarchy and responsive mobile-first design proposal.
+
+### 5. Maxlence — HR & Project Management SaaS
+- URL: https://www.roushan.in/case-studies/maxlence
+- Scope: Unified HR, attendance, project tracking, client deliverables, dashboards, onboarding, and reusable Figma components.
+
+### 6. Naie — Salon Discovery & Booking
+- URL: https://www.roushan.in/case-studies/naie
+- Scope: Mobile discovery/booking concept giving customers live service and availability clarity and owners simpler scheduling.
+
+## Frequently Asked Questions
+
+**What kind of UX work does Roushan Kumar do?**
+Roushan works on B2B SaaS platforms, fintech apps, and internal enterprise tools. He handles user research, task flows, wireframes, interface systems, and usability tests to reduce friction and errors.
+
+**Where is Roushan based and can he work remotely?**
+He is based in Ahmedabad, Gujarat, India. He works on-site in Ahmedabad and Gandhinagar and partners remotely with product teams across India and global time zones.
+
+**How does Roushan solve complex B2B workflow problems?**
+He starts by talking with real users and mapping hesitation points, then simplifies steps, separates key fields, builds testable prototypes, runs usability checks, and reviews built interfaces with developers before launch.
+
+**What tools and AI workflows does Roushan use?**
+Figma is his primary tool, paired with Miro, FigJam, Adobe Creative Suite, Framer, Jira, and VS Code. For rapid prototyping, he uses AI coding tools like Cursor, Claude, and Codex.
+
+**How can I contact or hire Roushan Kumar?**
+Reach him at roushan.ux@gmail.com, on WhatsApp at +91 83499 33768 (https://wa.me/918349933768), via LinkedIn (https://www.linkedin.com/in/roushankuma/), or through the chat window on https://www.roushan.in/.

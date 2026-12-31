@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { ArrowUpRight, Sparkles } from 'lucide-react';
 import {
   DESIGNER_INFO,
@@ -8,24 +8,75 @@ import {
 } from '../data/portfolioData';
 import { CompanyLogoMark } from '../components/CompanyLogoMarks';
 import { WindowControls } from '../components/WindowControls';
-import Lanyard from '../components/Lanyard';
 import cardPhotoBW from '../assets/images/Card Photo BW.jpg';
 import lineImage from '../assets/images/Line image.jpg';
+
+const Lanyard = lazy(() => import('../components/Lanyard'));
 
 const WORKED_WITH_LOGOS = EXPERIENCES.map((exp) => ({
   name: exp.company,
   logoUrl: exp.logoUrl,
 }));
 
+const LanyardPreview: React.FC<{ height: number; maxWidth: string }> = ({ height, maxWidth }) => (
+  <div
+    className="about-hero-lanyard mb-4 md:mb-0 flex w-full items-start justify-center md:justify-end"
+    style={{ height, maxWidth }}
+    aria-hidden="true"
+  >
+    <div className="relative flex flex-col items-center">
+      <div className="h-14 w-7 bg-[#111111] sm:h-16" />
+      <div className="h-4 w-9 rounded-sm bg-slate-300 border border-slate-500 -mt-1 z-10" />
+      <div
+        className="relative -mt-2 overflow-hidden rounded-2xl border-2 border-black bg-white shadow-lg"
+        style={{
+          width: height >= 500 ? 250 : 185,
+          height: height >= 500 ? 352 : 260,
+        }}
+      >
+        <img
+          src={cardPhotoBW}
+          alt=""
+          className="h-full w-full object-cover"
+          decoding="async"
+          fetchPriority="high"
+        />
+      </div>
+    </div>
+  </div>
+);
+
 export const AboutPage: React.FC = () => {
-  const [viewportWidth, setViewportWidth] = useState(typeof window !== 'undefined' ? window.innerWidth : 0);
+  const [viewportWidth, setViewportWidth] = useState(typeof window !== 'undefined' ? window.innerWidth : 1024);
+  const [mountLanyard, setMountLanyard] = useState(false);
   const isPhoneLayout = viewportWidth < 768;
   const isCompactLayout = viewportWidth < 1024;
+  const lanyardHeight = isCompactLayout ? 360 : 560;
+  const lanyardMaxWidth = isPhoneLayout ? '100%' : isCompactLayout ? '320px' : '420px';
 
   useEffect(() => {
     const handleResize = () => setViewportWidth(window.innerWidth);
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const enable = () => {
+      if (!cancelled) setMountLanyard(true);
+    };
+    if (typeof window !== 'undefined' && typeof (window as { requestIdleCallback?: unknown }).requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(enable, { timeout: 120 });
+      return () => {
+        cancelled = true;
+        window.cancelIdleCallback(id);
+      };
+    }
+    const timer = globalThis.setTimeout(enable, 40);
+    return () => {
+      cancelled = true;
+      globalThis.clearTimeout(timer);
+    };
   }, []);
 
   return (
@@ -40,26 +91,32 @@ export const AboutPage: React.FC = () => {
           <div className="about-hero-layout relative flow-root">
             <div className="about-hero-flow relative flow-root">
               {/* ID card hangs from the section titlebar on desktop and leads on small screens. */}
-              <Lanyard
-                frontImage={cardPhotoBW}
-                backImage={lineImage}
-                backVideo="/line-profile-picture.mp4"
-                backImageFit="contain"
-                frontLogos={WORKED_WITH_LOGOS}
-                orientation="portrait"
-                finish="glossy"
-                size={isCompactLayout ? 0.5 : 0.7}
-                anchor={isPhoneLayout ? 'center' : 'right'}
-                strapLength={isCompactLayout ? 0.85 : 0.6}
-                interactive
-                intro
-                freeDrag
-                className="about-hero-lanyard mb-4 md:mb-0"
-                style={{
-                  height: isCompactLayout ? 360 : 560,
-                  maxWidth: isPhoneLayout ? '100%' : isCompactLayout ? '320px' : '420px',
-                }}
-              />
+              {mountLanyard ? (
+                <Suspense fallback={<LanyardPreview height={lanyardHeight} maxWidth={lanyardMaxWidth} />}>
+                  <Lanyard
+                    frontImage={cardPhotoBW}
+                    backImage={lineImage}
+                    backVideo="/line-profile-picture.mp4"
+                    backImageFit="contain"
+                    frontLogos={WORKED_WITH_LOGOS}
+                    orientation="portrait"
+                    finish="glossy"
+                    size={isCompactLayout ? 0.5 : 0.7}
+                    anchor={isPhoneLayout ? 'center' : 'right'}
+                    strapLength={isCompactLayout ? 0.85 : 0.6}
+                    interactive
+                    intro
+                    freeDrag
+                    className="about-hero-lanyard mb-4 md:mb-0"
+                    style={{
+                      height: lanyardHeight,
+                      maxWidth: lanyardMaxWidth,
+                    }}
+                  />
+                </Suspense>
+              ) : (
+                <LanyardPreview height={lanyardHeight} maxWidth={lanyardMaxWidth} />
+              )}
 
               {/* Text flows beside the card, then fills the full width below it. */}
               <div className="about-hero-copy-content space-y-4 md:pt-12 lg:pt-16">
@@ -241,7 +298,9 @@ export const AboutPage: React.FC = () => {
                     <CompanyLogoMark
                       company={exp.company}
                       logoUrl={exp.logoUrl}
+                      mobileLogoUrl={exp.mobileLogoUrl}
                       websiteUrl={exp.websiteUrl}
+                      mobileFlush={Boolean(exp.mobileLogoUrl)}
                       className="w-full h-full"
                     />
                   </div>

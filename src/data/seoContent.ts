@@ -19,7 +19,7 @@ export interface ProjectSummaryRow {
 
 export const SITE_URL = 'https://www.roushan.in';
 export const SITE_PUBLISHED_DATE = '2026-01-01';
-export const SITE_MODIFIED_DATE = '2026-12-29';
+export const SITE_MODIFIED_DATE = '2026-12-30';
 
 export const HOME_INTRO_SUMMARY =
   'Roushan Kumar is a UX and UI designer in Ahmedabad, India. He helps B2B SaaS, fintech, and enterprise teams turn complex tasks into simple tools. With over six years of work, he has shipped more than 20 products and teaches UX design at Indus University.';
