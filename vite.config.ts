@@ -108,6 +108,21 @@ const localChatApi = (): Plugin => ({
   },
 });
 
+const emitVersionManifest = (buildId: string): Plugin => ({
+  name: 'emit-version-manifest',
+  apply: 'build',
+  generateBundle() {
+    this.emitFile({
+      type: 'asset',
+      fileName: 'version.json',
+      source: JSON.stringify({
+        buildId,
+        builtAt: new Date().toISOString(),
+      }),
+    });
+  },
+});
+
 const SERVER_ENV_KEYS = ['GEMINI_API_KEY'];
 
 export default defineConfig(({ mode }) => {
@@ -118,8 +133,16 @@ export default defineConfig(({ mode }) => {
     }
   }
 
+  const appBuildId =
+    process.env.VERCEL_GIT_COMMIT_SHA ||
+    process.env.VERCEL_DEPLOYMENT_ID ||
+    String(Date.now());
+
   return {
-    plugins: [react(), tailwindcss(), localChatApi()],
+    plugins: [react(), tailwindcss(), localChatApi(), emitVersionManifest(appBuildId)],
+    define: {
+      __APP_BUILD_ID__: JSON.stringify(appBuildId),
+    },
     build: {
       manifest: true,
     },

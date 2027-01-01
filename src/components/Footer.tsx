@@ -18,7 +18,10 @@ export const Footer: React.FC<FooterProps> = ({ onOpenChat }) => {
     return () => window.clearInterval(timer);
   }, []);
 
-  const currentYear = time.getFullYear();
+  const currentYear = new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+  }).format(time);
 
   const clock = new Intl.DateTimeFormat('en-IN', {
     timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,

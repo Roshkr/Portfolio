@@ -17,6 +17,7 @@ import { usePageMetadata } from './hooks/usePageMetadata';
 import { useGoogleAnalytics } from './hooks/useGoogleAnalytics';
 import { useContentProtection } from './hooks/useContentProtection';
 import { useWebMCP } from './hooks/useWebMCP';
+import { useAutoReloadOnUpdate } from './hooks/useAutoReloadOnUpdate';
 
 export default function App({ initialPath }: { initialPath?: string } = {}) {
   useEffect(() => {
@@ -54,6 +55,7 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
   usePageMetadata(route);
   useGoogleAnalytics(measurementId, routePath, metadataTitle);
   useContentProtection();
+  useAutoReloadOnUpdate();
   useWebMCP({
     caseStudies,
     onNavigate: navigateTo,
